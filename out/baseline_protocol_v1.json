@@ -1,0 +1,98 @@
+{
+  "protocol_version": "v1",
+  "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
+  "reference": {
+    "n_paths": 390,
+    "n_observations": 117000,
+    "excess_kurtosis": 4.4010485254042715,
+    "acf_abs_1": 0.19298691394078532,
+    "acf_1": -0.014693940143004371,
+    "clustering_gap": 0.12755554468507807,
+    "leverage_mean": -0.278684152782948,
+    "leverage_sd": 0.18957671272011814,
+    "leverage_share_negative": 0.9307692307692308,
+    "tau_int": 162.50081318549854,
+    "ess": 719.9963969807444
+  },
+  "results": {
+    "bootstrap": {
+      "metrics": {
+        "n_paths": 390,
+        "n_observations": 117000,
+        "excess_kurtosis": 12.605785887240545,
+        "acf_abs_1": 0.2251898471293084,
+        "acf_1": -0.00028493258113259084,
+        "clustering_gap": 0.17457956466838695,
+        "leverage_mean": -0.2606920767596965,
+        "leverage_sd": 0.16843707279613385,
+        "leverage_share_negative": 0.9333333333333333,
+        "tau_int": 10.010356953071375,
+        "ess": 11687.89490209958
+      },
+      "comparison": {
+        "protocol_version": "v1",
+        "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
+        "checks": {
+          "excess_kurtosis": false,
+          "acf_abs_1": true,
+          "leverage_mean": true,
+          "clustering_gap": true,
+          "tau_int": false,
+          "leverage_share_negative": true
+        },
+        "passed": false,
+        "failed": [
+          "excess_kurtosis",
+          "tau_int"
+        ]
+      },
+      "raw_rejection_rate": 0.005128205128205128,
+      "accepted_count": 388,
+      "breakdown_hard": {
+        "butterfly": 2
+      },
+      "breakdown_soft": {
+        "kurtosis": 11
+      }
+    },
+    "garch": {
+      "metrics": {
+        "n_paths": 390,
+        "n_observations": 117000,
+        "excess_kurtosis": 4.240752645887318,
+        "acf_abs_1": 0.10840774877523522,
+        "acf_1": 3.207257624632799e-05,
+        "clustering_gap": 0.10082163514210653,
+        "leverage_mean": -0.001305933176952877,
+        "leverage_sd": 0.06787483259093115,
+        "leverage_share_negative": 0.4948717948717949,
+        "tau_int": 8.253804505495678,
+        "ess": 14175.281219963135
+      },
+      "comparison": {
+        "protocol_version": "v1",
+        "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
+        "checks": {
+          "excess_kurtosis": true,
+          "acf_abs_1": true,
+          "leverage_mean": false,
+          "clustering_gap": true,
+          "tau_int": false,
+          "leverage_share_negative": false
+        },
+        "passed": false,
+        "failed": [
+          "leverage_mean",
+          "tau_int",
+          "leverage_share_negative"
+        ]
+      },
+      "raw_rejection_rate": 0.0,
+      "accepted_count": 390,
+      "breakdown_hard": {},
+      "breakdown_soft": {
+        "kurtosis": 34
+      }
+    }
+  }
+}

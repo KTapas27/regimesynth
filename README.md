@@ -51,6 +51,7 @@ absent — which is what keeps it additive.
 | `rs/svi.py` | Raw SVI: the smile form the generator emits. Linear wings by construction, Lee's bound as a parameter check, butterfly arbitrage tested on reconstructed prices. |
 | `rs/ess.py` | Effective sample size per functional, plus the overlap inflation factor — so a window count is never mistaken for evidence. |
 | `rs/baselines.py` | The two non-neural references: a joint-block bootstrap and a GJR-GARCH composite, both emitting the generator's path shape so one evaluation serves all three. |
+| `rs/protocol.py` | The frozen evaluation protocol — split, metric definitions, hard/soft rules, acceptance bands, versioned and hashed. |
 | `calibrate.py` | Measures the real market and sets the filter's thresholds from it. |
 | `run_smoke.py` | Proves the pipeline holds together with no data subscription. |
 
@@ -215,6 +216,49 @@ One qualification on the GARCH row — its zero leverage is partly structural. I
 conditional variance at a minute depends on returns up to the *previous* minute,
 while real implied volatility reacts within the same minute. That is a property
 of the model class, not a bad fit.
+
+### The frozen protocol (v1)
+
+`rs/protocol.py` declares how a generator is judged, before any generator
+exists. Version `v1`, SHA-256 `f70ed659…`, recorded with every result. Editing
+the spec changes the hash and fails a test — not to make it immutable, but to
+force a version bump with a documented reason, keeping the old results valid
+under the old version.
+
+The split is **chronological by cycle**: 29 train, 1 buffer discarded, 7
+evaluation. Time is the right axis because the project's own documented failure
+was an out-of-sample failure in time. Splitting by window instead would let
+overlapping windows straddle the boundary and leak directly.
+
+Catching that mattered. The earlier reference numbers were **in-sample** —
+baselines fitted and scored on the same windows. Recomputed on the evaluation
+split, τ_int is **162.5**, not the 246.9 reported before; the old figure had
+inherited regime heterogeneity from pooling 2023–2026.
+
+Both classical references fail v1 out of sample:
+
+| | kurtosis | acf \|r\| lag 1 | clustering | leverage | right sign | tau | raw rej |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| real (eval) | 4.40 | 0.193 | 0.128 | −0.279 | 93% | **162.5** | — |
+| block bootstrap | **12.61** | 0.225 | 0.175 | −0.261 | 93% | **10.0** | 0.5% |
+| GJR-GARCH composite | 4.24 | 0.108 | 0.101 | **−0.001** | 49% | **8.3** | 0.0% |
+
+They fail for different reasons, which is more informative than a single
+verdict. The bootstrap **overshoots kurtosis by 2.9x** — it reproduces the
+turbulent 2023–25 training period and cannot track a calmer evaluation period,
+a failure in-sample evaluation hid entirely. GARCH loses the leverage effect.
+Both miss long memory by more than an order of magnitude against a declared
+target of 81.3 (half of reference).
+
+Acceptance requires **every band simultaneously**. Long memory is the
+discriminator against the baselines, not the definition of fidelity: a
+generator that hit tau while destroying leverage or inventing tails has not
+succeeded, and `test_protocol.py` asserts that.
+
+Writing the protocol also surfaced a bug in itself — `compare(reference,
+reference)` failed, because the min-ratio bands required a positive reference
+and inverted on a non-positive one. A protocol that mis-scores its own
+reference is broken, so that has its own test now.
 
 ## Note for the backtester
 

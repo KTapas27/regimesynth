@@ -1,0 +1,63 @@
+{
+  "protocol_version": "v1",
+  "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
+  "metrics": {
+    "n_paths": 390,
+    "n_observations": 117000,
+    "excess_kurtosis": 4.4010485254042715,
+    "acf_abs_1": 0.19298691394078532,
+    "acf_1": -0.014693940143004371,
+    "clustering_gap": 0.12755554468507807,
+    "leverage_mean": -0.278684152782948,
+    "leverage_sd": 0.18957671272011814,
+    "leverage_share_negative": 0.9307692307692308,
+    "tau_int": 162.50081318549854,
+    "ess": 719.9963969807444
+  },
+  "split": {
+    "train": [
+      "BANKNIFTY_2023-01-25.jsonl",
+      "BANKNIFTY_2023-02-23.jsonl",
+      "BANKNIFTY_2023-03-29.jsonl",
+      "BANKNIFTY_2023-04-27.jsonl",
+      "BANKNIFTY_2023-05-25.jsonl",
+      "BANKNIFTY_2023-06-28.jsonl",
+      "BANKNIFTY_2023-07-27.jsonl",
+      "BANKNIFTY_2023-08-31.jsonl",
+      "BANKNIFTY_2023-09-28.jsonl",
+      "BANKNIFTY_2023-10-26.jsonl",
+      "BANKNIFTY_2023-11-30.jsonl",
+      "BANKNIFTY_2023-12-28.jsonl",
+      "BANKNIFTY_2024-01-25.jsonl",
+      "BANKNIFTY_2024-02-29.jsonl",
+      "BANKNIFTY_2024-03-27.jsonl",
+      "BANKNIFTY_2024-04-24.jsonl",
+      "BANKNIFTY_2024-05-29.jsonl",
+      "BANKNIFTY_2024-06-26.jsonl",
+      "BANKNIFTY_2024-07-31.jsonl",
+      "BANKNIFTY_2024-08-28.jsonl",
+      "BANKNIFTY_2024-09-25.jsonl",
+      "BANKNIFTY_2024-10-30.jsonl",
+      "BANKNIFTY_2024-11-27.jsonl",
+      "BANKNIFTY_2024-12-24.jsonl",
+      "BANKNIFTY_2025-01-30.jsonl",
+      "BANKNIFTY_2025-02-27.jsonl",
+      "BANKNIFTY_2025-03-27.jsonl",
+      "BANKNIFTY_2025-04-24.jsonl",
+      "BANKNIFTY_2025-05-29.jsonl"
+    ],
+    "buffer": [
+      "BANKNIFTY_2025-06-26.jsonl"
+    ],
+    "eval": [
+      "BANKNIFTY_2025-07-31.jsonl",
+      "BANKNIFTY_2025-08-28.jsonl",
+      "BANKNIFTY_2025-09-30.jsonl",
+      "BANKNIFTY_2025-10-28.jsonl",
+      "BANKNIFTY_2025-11-25.jsonl",
+      "BANKNIFTY_2025-12-30.jsonl",
+      "BANKNIFTY_2026-01-27.jsonl"
+    ]
+  },
+  "n_sessions": 132
+}
