@@ -54,6 +54,8 @@ absent — which is what keeps it additive.
 | `rs/protocol.py` | The frozen evaluation protocol — split, metric definitions, hard/soft rules, acceptance bands, versioned and hashed. |
 | `rs/train.py` | TCN-GAN: architecture, deterministic seeding, WGAN-GP training on the training split only, checkpointing, raw path export with provenance. |
 | `score_run.py` | Scores a run under v1 — raw first, then filtered — beside real data and both baselines. |
+| `train_run.py` | Training entry point. Loads only the training split; the same call the Colab notebook makes. |
+| `rs/plots.py` | The demo figures. Validated categorical palette, one axis per panel, identity never carried by colour alone. |
 | `colab/train_tcn_gan.ipynb` | A launcher. Nothing a result depends on is defined in it. |
 | `calibrate.py` | Measures the real market and sets the filter's thresholds from it. |
 | `run_smoke.py` | Proves the pipeline holds together with no data subscription. |
@@ -300,6 +302,20 @@ leverage +0.31 against −0.28, every band failed. Filtering moves kurtosis from
 −0.65 to −0.68 — i.e. **the filter cannot rescue a bad generator**, which is the
 property that makes the raw-before-filtered rule meaningful rather than
 ceremonial.
+
+### What the first demo figure already shows
+
+`rs/plots.py` renders real sessions against each model's, four panels per row,
+indexed to 100. The block bootstrap gives itself away immediately: **flat
+plateaus and vertical jumps at block joins**, where a resampled block ends and
+another begins. Real sessions never do that, and GARCH does not either — it errs
+the other way, too smooth.
+
+That is the long-memory result made visible. The bootstrap's memory breaks at
+its block boundary, which is exactly what tau = 10 against a real 163 means, and
+an audience reads it in one second without being told what an autocorrelation
+time is. It is the strongest argument available for why summary statistics alone
+are not enough to judge a generator.
 
 ## Note for the backtester
 
