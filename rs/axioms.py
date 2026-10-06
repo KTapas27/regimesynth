@@ -69,6 +69,22 @@ class AxiomConfig:
     # growth in |k|, with slope at most 2. Anything steeper is not a smile.
     lee_slope_cap: float = 2.0
 
+    # The wing is judged in TOTAL VARIANCE, not in volatility. Measured on real
+    # data, total variance at k = 0.10 has a median of 0.0012 and a maximum of
+    # 0.0061, with no blow-up anywhere; the implied volatilities above 200% that
+    # earlier rejected real sessions came entirely from iv = sqrt(w / tau)
+    # dividing by a near-zero tau in the last hour before expiry. Volatility is
+    # an unstable rendering there, total variance is the stable quantity, and it
+    # is also the quantity SVI actually models. 0.05 is roughly eight times the
+    # largest value observed.
+    w_probe_max: float = 0.05
+
+    # Below this time to expiry the volatility-level bands are skipped: a
+    # premium divided by minutes-to-go carries no information about volatility.
+    # The variance-based rules still apply. 5e-4 years is about 4.4 hours, and
+    # it retains 97% of real minutes while removing every spurious rejection.
+    min_tau_for_iv: float = 5e-4
+
     # Butterfly convexity probe: strike spacing as a fraction of spot, and how
     # often to run it (every Nth minute — the smile does not change shape
     # meaningfully between adjacent minutes).
@@ -166,21 +182,29 @@ def check_path(path: dict, cfg: Optional[AxiomConfig] = None) -> Verdict:
     if len(ret) < 3:
         return Verdict(False, ["too_short"])
 
-    if np.any(iv < cfg.iv_min) or np.any(iv > cfg.iv_max):
-        failures.append("iv_range")
+    # Volatility-level bands apply only where volatility means something. In the
+    # last hours before expiry, iv = sqrt(w / tau) amplifies any residual into a
+    # meaningless number, so those minutes are judged on variance alone.
+    live = tau >= cfg.min_tau_for_iv
+    if np.any(live):
+        iv_live = iv[live]
+        if np.any(iv_live < cfg.iv_min) or np.any(iv_live > cfg.iv_max):
+            failures.append("iv_range")
 
     if np.max(np.abs(ret)) > cfg.max_abs_log_return:
         failures.append("return_magnitude")
 
-    # Wings: the extrapolated smile must stay finite, positive and believable.
-    # The floor inside iv_flattened guarantees positivity for a sane fit, so
-    # what this actually catches is curvature large enough to explode upward.
-    probe = np.array([
+    # Wings, judged in total implied variance w = iv^2 * tau. This catches a
+    # smile that curves absurdly without punishing a session for sitting close
+    # to expiry, which the volatility-space version did.
+    probe_iv = np.array([
         [iv_flattened(a_, b_, c_, +cfg.k_probe, cfg.k_flat),
          iv_flattened(a_, b_, c_, -cfg.k_probe, cfg.k_flat)]
         for a_, b_, c_ in zip(iv, slope, curv)
     ])
-    if not np.all(np.isfinite(probe)) or np.any(probe <= 0) or np.any(probe > cfg.iv_max):
+    probe_w = probe_iv ** 2 * tau[:, None]
+    if (not np.all(np.isfinite(probe_w)) or np.any(probe_iv <= 0)
+            or np.any(probe_w > cfg.w_probe_max)):
         failures.append("wing_sanity")
 
     lee = np.array([_lee_slope(a_, b_, c_, t_, cfg.k_flat)

@@ -94,19 +94,44 @@ it would have destroyed the variation real markets show.
 | First run, thresholds guessed | 100% |
 | Strike screen, window measured at ±2.1% | 55% |
 | Leverage moved to cohort level, limits from measurement | 8% |
-| Overnight gaps removed, both measurement paths made consistent | **8.1%** |
+| Overnight gaps removed, both measurement paths made consistent | 8.1% |
+| Wing judged in total variance, not volatility | **4.5%** |
 
-Eight percent is close enough to be useful and still not right. Nearly all of
-what remains is `wing_sanity`, and the cause is identified: fitted curvature is
-unstable. Its 99th percentile is 488, because a quadratic fitted across ±2.1% of
-spot has little to pin its second-order term down, and extrapolating that to
-±10% produces volatilities that breach the ceiling.
+Four and a half percent, from a filter that originally rejected everything. What
+remains is three sessions on kurtosis and two on the wing, and the honest move is
+to stop here rather than keep loosening thresholds to chase zero — that is the
+temptation a frozen evaluation protocol exists to remove.
 
-Loosening the ceiling would hide this rather than fix it. The fix is in the
-smile fit, and it is the one the design doc already names: **move to SVI**,
-parameterised in total variance with non-negative asymptotic slopes. That
-stabilises curvature and satisfies Lee's bound by construction instead of by
-being checked after the fact. Top of the queue.
+### What SVI actually bought, and what it didn't
+
+`rs/svi.py` implements raw SVI, and the guarantees are real: wings linear in k by
+construction, Lee's bound reduced to a parameter check `b(1+|rho|) <= 2`,
+volatility positive everywhere with no clamp. Measured against 618 real minutes,
+though, it buys less than expected:
+
+| at k = +0.10 | quadratic | SVI |
+| --- | --- | --- |
+| fit RMSE (iv) | 0.00409 | 0.00406 |
+| p99 of extrapolated iv | 3.82 | 1.61 |
+| above 200% vol | 17 of 618 | 5 of 618 |
+| median step per minute | 0.0150 | 0.0188 |
+
+Identical fit quality, two thirds less blow-up, slightly *jumpier*. A ±2.1%
+window carries no information about a ±10% wing, and no parameterisation invents
+it — so `fit_svi` takes a `wing_cap` and the wing is imposed at a stated level
+rather than fitted.
+
+Except that capping the wing turned out to change almost nothing, which killed
+that diagnosis. The 5 remaining absurd values all sat in the **final 35–85
+minutes before expiry**, and total variance across those same minutes was
+perfectly well behaved — median 0.0012, max 0.0061. The explosion was entirely
+`iv = sqrt(w / tau)` dividing by a near-zero tau.
+
+So the filter was checking the wrong quantity. Implied volatility is an unstable
+*rendering* near expiry; total variance is the stable thing, and it is what SVI
+models anyway. The wing rule now works in variance space and the volatility
+bands are skipped below a tau floor of 5e-4 years, which keeps 97% of real
+minutes. That single change did more than the entire SVI switch: 8.1% → 4.5%.
 
 ### The privacy record is one session
 

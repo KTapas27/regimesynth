@@ -88,10 +88,10 @@
   ],
   "max_abs_log_return": 0.005379141213867944,
   "pooled_excess_kurtosis": 10.521202351702188,
-  "real_path_rejection_rate": 0.08108108108108109,
+  "real_path_rejection_rate": 0.04504504504504504,
   "real_path_reasons": {
-    "wing_sanity": 6,
-    "kurtosis": 3
+    "kurtosis": 3,
+    "wing_sanity": 2
   },
   "cohort_leverage": {
     "n": 111,
