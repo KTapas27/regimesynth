@@ -48,6 +48,8 @@ absent — which is what keeps it additive.
 | `rs/splits.py` | Member / non-member day splits for the privacy attack: non-overlapping blocks with a buffer between them. |
 | `rs/dataset.py` | Cycles → overlapping training windows that never cross an expiry, each labelled calm / normal / stressed from trailing realized volatility. Exports `.npz` for Colab. |
 | `rs/config.py` | Turns a calibration run into filter thresholds, so the limits come from the market rather than from intuition. |
+| `rs/svi.py` | Raw SVI: the smile form the generator emits. Linear wings by construction, Lee's bound as a parameter check, butterfly arbitrage tested on reconstructed prices. |
+| `rs/ess.py` | Effective sample size per functional, plus the overlap inflation factor — so a window count is never mistaken for evidence. |
 | `calibrate.py` | Measures the real market and sets the filter's thresholds from it. |
 | `run_smoke.py` | Proves the pipeline holds together with no data subscription. |
 
@@ -143,6 +145,37 @@ methodological hole rather than a bug — nothing would have crashed.
 
 Now every window derives from exactly one session, so a session is wholly in the
 training set or wholly out. `test_dataset.py` asserts it.
+
+### How much data is there, really
+
+Measured across all 37 cycles — 702 sessions, 259,332 minutes:
+
+| functional | n | integrated autocorrelation time | effective sample size |
+| --- | --- | --- | --- |
+| returns | 258,630 | 1.0 | 258,630 |
+| **\|returns\|** | 258,630 | **190.2** | **1,360** |
+| squared returns | 258,630 | 68.9 | 3,755 |
+
+At a 300-minute window and 30-minute stride those minutes give 8,635 training
+windows, but only **862 independent stretches** — a 10x inflation that is
+bookkeeping, not information.
+
+**The figure to quote is ~1,360.** Returns are white, so their effective sample
+size is nearly the raw minute count: a flattering answer to the wrong question,
+since the generator is learning volatility dynamics rather than the return
+series. Volatility magnitudes carry an autocorrelation time of 190 minutes, and
+that is what limits the dataset. Note it also sits well above the 37 that a
+cycle-level view implies — both the window count and "you have 37 observations"
+are wrong, in opposite directions.
+
+There is a design consequence, and it is not comfortable. Volatility's memory is
+~190 minutes while a session caps a window at ~350, so **each training window
+contains fewer than two independent volatility observations.** A model cannot
+learn much about multi-regime volatility *dynamics* from that. The options are
+to accept that the generator learns within-session volatility shape rather than
+regime transitions, or to allow multi-session windows with the overnight gap
+carried as its own input channel instead of being dropped. The second is the
+principled fix and it is a design decision, not a patch — unresolved.
 
 ## Note for the backtester
 
