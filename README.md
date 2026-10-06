@@ -50,6 +50,7 @@ absent — which is what keeps it additive.
 | `rs/config.py` | Turns a calibration run into filter thresholds, so the limits come from the market rather than from intuition. |
 | `rs/svi.py` | Raw SVI: the smile form the generator emits. Linear wings by construction, Lee's bound as a parameter check, butterfly arbitrage tested on reconstructed prices. |
 | `rs/ess.py` | Effective sample size per functional, plus the overlap inflation factor — so a window count is never mistaken for evidence. |
+| `rs/baselines.py` | The two non-neural references: a joint-block bootstrap and a GJR-GARCH composite, both emitting the generator's path shape so one evaluation serves all three. |
 | `calibrate.py` | Measures the real market and sets the filter's thresholds from it. |
 | `run_smoke.py` | Proves the pipeline holds together with no data subscription. |
 
@@ -176,6 +177,44 @@ to accept that the generator learns within-session volatility shape rather than
 regime transitions, or to allow multi-session windows with the overnight gap
 carried as its own input channel instead of being dropped. The second is the
 principled fix and it is a design decision, not a patch — unresolved.
+
+### What the baselines settle before the generator exists
+
+399 real windows from 141 sessions, every metric from the same code:
+
+| | kurtosis | clustering | acf \|r\| lag 1 | leverage | right sign | memory (tau) |
+| --- | --- | --- | --- | --- | --- | --- |
+| real | 9.10 | 0.174 | 0.220 | −0.340 | 93% | **246.9** |
+| block bootstrap | 7.97 | 0.154 | 0.204 | −0.279 | 95% | 9.2 |
+| GJR-GARCH composite | 4.62 | 0.116 | 0.128 | −0.000 | 50% | 12.6 |
+
+The bootstrap had to be fixed to be worth anything. Drawing each channel's
+blocks independently reproduced marginals, clustering and fat tails almost
+perfectly while flattening the leverage correlation to exactly **zero** — a
+failure invisible in every univariate metric. Joint block draws restored it to
+−0.279. `test_baselines.py` has a dedicated test for this, because the first
+version passed every other test it had.
+
+**Long-memory persistence is what neither reference can reach**, and it is the
+pre-registered metric the generator has to hit:
+
+| bootstrap block | 30 | 60 | 120 | 200 | 299 (= window) | real |
+| --- | --- | --- | --- | --- | --- | --- |
+| tau of \|returns\| | 5.3 | 9.2 | 14.3 | 19.5 | 26.6 | **246.9** |
+
+Monotonic in block length, and still 9x short at block = window length, where it
+is resampling whole real windows and supplying no augmentation at all. The limit
+is structural: a bootstrap's memory is bounded by its block length, and real
+volatility memory (247 minutes) is nearly as long as the window (300). This is
+the same fact the effective-sample-size work found from the other direction.
+
+Falsifiable in the right direction: if the generator also lands near 25, the deep
+model has not earned its place, and that is the result.
+
+One qualification on the GARCH row — its zero leverage is partly structural. Its
+conditional variance at a minute depends on returns up to the *previous* minute,
+while real implied volatility reacts within the same minute. That is a property
+of the model class, not a bad fit.
 
 ## Note for the backtester
 
