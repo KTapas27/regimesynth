@@ -3,8 +3,13 @@ __pycache__/
 .venv/
 .DS_Store
 
-# Large generated training tensors — rebuildable from the cache via build_windows
+# Large generated training tensors and model weights — rebuildable, and a
+# checkpoint is not a result. The provenance files beside them ARE tracked:
+# *_meta.json and *_score.json carry the git commit, protocol hash, seed and
+# config, which is what makes a number traceable.
 out/*.npz
+out/runs*/*.npz
+out/runs*/*.pt
 
 # Calibration records ARE tracked: they are the measured basis for the filter's
 # thresholds, and a result has to be traceable to the code that produced it.

@@ -1,0 +1,71 @@
+{
+  "git_commit": "a716f3e2d2b095b87209e31164a5fd28f6488994",
+  "protocol_version": "v1",
+  "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
+  "architecture": "tcn_gan",
+  "seed": 7,
+  "config": {
+    "window_length": 300,
+    "batch_size": 32,
+    "z_dim": 32,
+    "hidden": 64,
+    "n_layers": 8,
+    "kernel_size": 3,
+    "lr_g": 0.0001,
+    "lr_d": 0.0001,
+    "betas": [
+      0.5,
+      0.9
+    ],
+    "n_critic": 5,
+    "gp_weight": 10.0,
+    "epochs": 1,
+    "leverage_weight": 0.0,
+    "leverage_target": null,
+    "seed": 7,
+    "generated_channels": [
+      "log_return",
+      "d_log_iv",
+      "slope",
+      "curvature"
+    ],
+    "conditioning": [
+      "regime_onehot",
+      "tau",
+      "log_iv0"
+    ],
+    "never_supplied": [
+      "future_path_information",
+      "evaluation_split_statistics",
+      "filter_decisions",
+      "statistics_of_the_path_being_generated"
+    ]
+  },
+  "receptive_field": 1021,
+  "spans_window": true,
+  "n_train_windows": 1450,
+  "window_steps": 299,
+  "tau_scale": 0.07402016967535019,
+  "iv0_centre": -1.839928388595581,
+  "normalizer": {
+    "centre": [
+      0.0,
+      -1.4604036550736055e-05,
+      -0.3903106451034546,
+      6.547339916229248
+    ],
+    "scale": [
+      0.0007862614584155381,
+      0.014412335120141506,
+      0.983608603477478,
+      70.01406860351562
+    ]
+  },
+  "history": [
+    {
+      "epoch": 0,
+      "loss_d": 8.734133243560791,
+      "loss_g": -0.08183244802057743
+    }
+  ]
+}

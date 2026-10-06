@@ -52,6 +52,9 @@ absent — which is what keeps it additive.
 | `rs/ess.py` | Effective sample size per functional, plus the overlap inflation factor — so a window count is never mistaken for evidence. |
 | `rs/baselines.py` | The two non-neural references: a joint-block bootstrap and a GJR-GARCH composite, both emitting the generator's path shape so one evaluation serves all three. |
 | `rs/protocol.py` | The frozen evaluation protocol — split, metric definitions, hard/soft rules, acceptance bands, versioned and hashed. |
+| `rs/train.py` | TCN-GAN: architecture, deterministic seeding, WGAN-GP training on the training split only, checkpointing, raw path export with provenance. |
+| `score_run.py` | Scores a run under v1 — raw first, then filtered — beside real data and both baselines. |
+| `colab/train_tcn_gan.ipynb` | A launcher. Nothing a result depends on is defined in it. |
 | `calibrate.py` | Measures the real market and sets the filter's thresholds from it. |
 | `run_smoke.py` | Proves the pipeline holds together with no data subscription. |
 
@@ -259,6 +262,44 @@ Writing the protocol also surfaced a bug in itself — `compare(reference,
 reference)` failed, because the min-ratio bands required a positive reference
 and inverted on a non-positive one. A protocol that mis-scores its own
 reference is broken, so that has its own test now.
+
+### Training
+
+```bash
+python3 -m unittest tests.test_train     # CPU smoke test, no GPU
+python3 score_run.py out/runs/raw_tcn_gan_seed7.npz
+```
+
+The receptive field is load-bearing, not conventional. Long memory is the
+pre-registered discriminating metric, and a network that cannot see 162 minutes
+at once cannot reproduce 162 minutes of memory — so the dilation stack reaches
+**1021 steps against a 300-step window**, and `train()` refuses to start if it
+does not span. That is the architectural reason a sequence model *could* beat a
+bootstrap whose memory is capped by its block length.
+
+Everything the generator may know is enumerated in `TrainConfig`, because
+leakage in a generative model is invisible after the fact:
+
+| | |
+| --- | --- |
+| generated | `log_return`, `d_log_iv`, `slope`, `curvature` |
+| conditioning | regime one-hot, tau schedule, starting log volatility |
+| never supplied | future path information, evaluation-split statistics, filter decisions, any statistic of the path being generated |
+
+Time to expiry is conditioning for the same reason the bootstrap takes a real
+tau schedule: the clock is not a random variable. Normalisation statistics come
+from the training split only.
+
+Measured on the real data, CPU: **295s/epoch**, so 50 epochs is about four
+hours. That is the case for the GPU — not this one run, but the ablation matrix
+and the DP-SGD arms, which are five-plus runs at several privacy budgets.
+
+**The loop works end to end, and the dry run is a useful negative control.** An
+essentially untrained generator scores: 90% raw rejection, tau 1.0 against 162.5,
+leverage +0.31 against −0.28, every band failed. Filtering moves kurtosis from
+−0.65 to −0.68 — i.e. **the filter cannot rescue a bad generator**, which is the
+property that makes the raw-before-filtered rule meaningful rather than
+ceremonial.
 
 ## Note for the backtester
 
