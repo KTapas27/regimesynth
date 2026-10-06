@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+
+# Large generated training tensors — rebuildable from the cache via build_windows
+out/*.npz
+
+# Calibration records ARE tracked: they are the measured basis for the filter's
+# thresholds, and a result has to be traceable to the code that produced it.

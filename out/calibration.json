@@ -1,0 +1,103 @@
+{
+  "per_cycle": [
+    {
+      "cycle": "2023-01-25.jsonl",
+      "snapshots": 6569,
+      "rows": 6404,
+      "coverage": 0.9748820216166845,
+      "atm_iv_median": 0.16549882633425522,
+      "curvature_median": 3.8234559214067056,
+      "leverage_corr": -0.14445183198138828,
+      "excess_kurtosis": 8.459180286049417,
+      "k_window": 0.02406999913170842,
+      "junk_strike_share": 0.005878030859662013
+    },
+    {
+      "cycle": "2023-08-31.jsonl",
+      "snapshots": 8188,
+      "rows": 7921,
+      "coverage": 0.967391304347826,
+      "atm_iv_median": 0.11668596059270793,
+      "curvature_median": 7.1442697602876155,
+      "leverage_corr": -0.1379236350835423,
+      "excess_kurtosis": 4.1932373992601315,
+      "k_window": 0.02316313590655533,
+      "junk_strike_share": 0.0
+    },
+    {
+      "cycle": "2024-03-27.jsonl",
+      "snapshots": 6390,
+      "rows": 6101,
+      "coverage": 0.9547730829420971,
+      "atm_iv_median": 0.17589537234959976,
+      "curvature_median": 2.5775745739668356,
+      "leverage_corr": -0.16195804603396988,
+      "excess_kurtosis": 14.79370646886882,
+      "k_window": 0.02174727296260203,
+      "junk_strike_share": 0.0030372057706909645
+    },
+    {
+      "cycle": "2024-11-27.jsonl",
+      "snapshots": 5995,
+      "rows": 5748,
+      "coverage": 0.9587989991659717,
+      "atm_iv_median": 0.16214104957242134,
+      "curvature_median": 7.065898688817146,
+      "leverage_corr": -0.055122882215953024,
+      "excess_kurtosis": 5.28477005319963,
+      "k_window": 0.019872223998055133,
+      "junk_strike_share": 0.006477732793522267
+    },
+    {
+      "cycle": "2025-06-26.jsonl",
+      "snapshots": 7120,
+      "rows": 7006,
+      "coverage": 0.9839887640449438,
+      "atm_iv_median": 0.1558413792833122,
+      "curvature_median": 9.058805515884249,
+      "leverage_corr": -0.060366795058558124,
+      "excess_kurtosis": 19.27723008380374,
+      "k_window": 0.018193757470859103,
+      "junk_strike_share": 0.0
+    },
+    {
+      "cycle": "2026-01-27.jsonl",
+      "snapshots": 6750,
+      "rows": 6694,
+      "coverage": 0.9917037037037038,
+      "atm_iv_median": 0.10936790445543537,
+      "curvature_median": 10.163113442893097,
+      "leverage_corr": -0.2370316109688938,
+      "excess_kurtosis": 6.7864095101897135,
+      "k_window": 0.017214018323690475,
+      "junk_strike_share": 0.0
+    }
+  ],
+  "k_window": 0.020809748480328582,
+  "junk_strike_share": 0.0025654949039792077,
+  "k_flat": 0.021,
+  "leverage_target": -0.1328091335570509,
+  "leverage_sd": 0.062124526159797494,
+  "atm_iv_p1_p99": [
+    0.0967611608822321,
+    0.34961264946423676
+  ],
+  "curvature_p1_p99": [
+    -5.236723435098993,
+    487.7055493602813
+  ],
+  "max_abs_log_return": 0.005379141213867944,
+  "pooled_excess_kurtosis": 10.521202351702188,
+  "real_path_rejection_rate": 0.08108108108108109,
+  "real_path_reasons": {
+    "wing_sanity": 6,
+    "kurtosis": 3
+  },
+  "cohort_leverage": {
+    "n": 111,
+    "mean": -0.29641657259362736,
+    "sd": 0.19504510428706906,
+    "share_negative": 0.8918918918918919,
+    "ok": false
+  }
+}

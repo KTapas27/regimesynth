@@ -1,0 +1,127 @@
+# RegimeSynth
+
+A generative model for options-market data — evaluated on whether it lies about
+the markets it simulates, and whether it leaks what it learned from.
+
+Sits beside `~/banknifty-backtest` and reuses its engine (feeds, pricing,
+calendar, cache). Nothing in that repo is copied or modified, the same
+arrangement QuantLab uses.
+
+```bash
+python3 run_smoke.py                  # end-to-end on MockFeed, no data needed
+python3 calibrate.py --cycles 6       # measure the real market, set thresholds
+python3 -m unittest discover -s tests # 65 tests
+```
+
+Nothing here needs torch, a GPU, or a data subscription. Training will need
+torch and will run on Colab; everything up to that point runs locally.
+
+## Why the data feed barely matters here
+
+The engine already draws its boundary in the right place. Every feed —
+`MockFeed`, `CachedFeed`, `DhanFeed` — implements `CandleFeed`, a single method
+yielding `MarketSnapshot` objects. Nothing downstream knows or cares where a
+snapshot came from.
+
+RegimeSynth reads snapshots, never a vendor. So switching from Dhan to TrueData
+touches:
+
+| Changes | Does not change |
+| --- | --- |
+| One new module: a client plus a `TrueDataFeed(CandleFeed)` | `MarketSnapshot` itself |
+| The fetch scripts that call it | `CachedFeed` and everything already cached |
+| Symbol naming and strike/expiry enumeration | Every strategy, the executor, portfolio, costs |
+| Timestamp timezone handling | All of RegimeSynth — features, filter, metrics, splits |
+
+One change would be additive rather than a swap: TrueData carries **bid/ask**,
+which Dhan's cache does not. `MarketSnapshot.chain` holds a single premium per
+strike, so quotes would need a parallel optional field. Nothing breaks if it is
+absent — which is what keeps it additive.
+
+## Layout
+
+| File | What it does |
+| --- | --- |
+| `rs/features.py` | Snapshots → per-minute features: log return, ATM implied vol, skew slope, curvature, time to expiry. Fits a quadratic to each minute's smile and flattens the wings to a linear, floored tail. |
+| `rs/axioms.py` | The axiomatic filter. Path-level rules a real market never breaks, plus the rejection rate that is the hallucination headline number. |
+| `rs/metrics.py` | Stylized facts, leverage correlation, block-bootstrap confidence intervals for overlapping windows. |
+| `rs/splits.py` | Member / non-member day splits for the privacy attack: non-overlapping blocks with a buffer between them. |
+| `rs/dataset.py` | Cycles → overlapping training windows that never cross an expiry, each labelled calm / normal / stressed from trailing realized volatility. Exports `.npz` for Colab. |
+| `rs/config.py` | Turns a calibration run into filter thresholds, so the limits come from the market rather than from intuition. |
+| `calibrate.py` | Measures the real market and sets the filter's thresholds from it. |
+| `run_smoke.py` | Proves the pipeline holds together with no data subscription. |
+
+## What calibration found
+
+Run against 6 real cached cycles spanning 2023–2026:
+
+- **The strike window is ±2.1% of spot**, not the ±10% assumed as a default.
+  Dhan's `rollingoption` endpoint returns ATM±10 strikes, so the smile is fitted
+  over a narrow span and extrapolated far outside it. The flattening point has
+  to match the real window or the wing rules are meaningless.
+- **0.26% of cached strike rows are impossible** — strikes up to 6× spot, in
+  4.8% of all minutes. The feature fit already excludes them by moneyness, but
+  anything scanning the raw chain does not. See the note below.
+- **Overnight gaps were polluting everything, and 99% of windows contained one.**
+  Windows were sliced from a cycle's concatenated minutes, so they crossed
+  session boundaries, and the overnight gap sat in the series as though it were
+  a minute of trading. It is about ten times the median minute move, and the
+  largest gap in a cycle exceeds the largest genuine intraday move. Confining
+  windows to one session and dropping each session's first return cut pooled
+  excess kurtosis from **123 to 10.5** and the largest "one-minute" move from
+  **1.76% to 0.54%**. Every statistic the contaminated version produced looked
+  plausible — fat tails are exactly what the literature says to expect — which
+  is why this is the most useful thing calibration has caught so far.
+- **The leverage effect is real in aggregate, unreliable per path.** Across 111
+  real sessions it averages **−0.296** with a standard deviation of 0.195, and
+  **89.2%** have the right sign. Pooled across a whole cycle it weakens to
+  −0.10, so the number depends on the path length it is measured at — which
+  means the generator's path length has to be fixed before the target is.
+
+That last one was a design problem, not a tuning problem, and it is now
+resolved: the leverage effect is judged across a **cohort** rather than per path.
+`AxiomConfig.leverage_mode` defaults to `"off"` and `cohort_leverage()` reports
+the batch mean, its spread, and the share of paths with the right sign. Measured
+across 111 real daily paths the mean is **−0.296** with 89.2% negative, which is
+the number a generated batch has to reproduce. The spread is reported alongside
+the mean on purpose: a generator that hit the average by pinning every path to
+it would have destroyed the variation real markets show.
+
+### Where the rejection rate stands
+
+| Stage | Real-data rejection |
+| --- | --- |
+| First run, thresholds guessed | 100% |
+| Strike screen, window measured at ±2.1% | 55% |
+| Leverage moved to cohort level, limits from measurement | 8% |
+| Overnight gaps removed, both measurement paths made consistent | **8.1%** |
+
+Eight percent is close enough to be useful and still not right. Nearly all of
+what remains is `wing_sanity`, and the cause is identified: fitted curvature is
+unstable. Its 99th percentile is 488, because a quadratic fitted across ±2.1% of
+spot has little to pin its second-order term down, and extrapolating that to
+±10% produces volatilities that breach the ceiling.
+
+Loosening the ceiling would hide this rather than fix it. The fix is in the
+smile fit, and it is the one the design doc already names: **move to SVI**,
+parameterised in total variance with non-negative asymptotic slopes. That
+stabilises curvature and satisfies Lee's bound by construction instead of by
+being checked after the fact. Top of the queue.
+
+### The privacy record is one session
+
+Fixing the window boundaries settled a definition that was previously ambiguous
+in two places at once: the design doc said member and non-member *days*, while
+the code tagged membership per *cycle*. Those are different units, and DP-SGD
+protecting one while the membership attack tests the other would have been a
+methodological hole rather than a bug — nothing would have crashed.
+
+Now every window derives from exactly one session, so a session is wholly in the
+training set or wholly out. `test_dataset.py` asserts it.
+
+## Note for the backtester
+
+`MarketSnapshot.nearest_by_premium` scans the whole chain, and 4.8% of cached
+minutes contain a strike that is not a real contract. A strategy selecting a
+strike by premium could select one of those. Worth a guard in the engine, or a
+cleaning pass over the cache — this repo screens them, the backtester does not.
