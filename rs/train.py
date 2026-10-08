@@ -248,25 +248,53 @@ def _build_modules():
             h = self.inp(torch.cat([z, cond], dim=1))
             for block in self.blocks:
                 h = block(h)
-            # Bounded output: a tanh keeps the generator inside the normalised
-            # range the data occupies, so it cannot wander into values the
-            # filter would reject purely through unbounded activations.
-            return 3.0 * torch.tanh(self.out(h))
+            # Linear output, deliberately unbounded.
+            #
+            # The first version was `3.0 * tanh(...)`, added as a safety rail so
+            # the generator could not wander into values the filter would
+            # reject. Measured, it was the cause of the worst failure in the
+            # first run: normalisation divides by the 95th percentile, so a
+            # hard cap at 3 clipped every tail the evaluation exists to
+            # measure. Excess kurtosis came out at 0.34 against a real 4.40 —
+            # the model was not failing to learn fat tails, it was forbidden
+            # from expressing them. The filter is the right place to catch
+            # implausible output, and it measures that catch; the architecture
+            # should not pre-empt it.
+            return self.out(h)
 
     class Critic(nn.Module):
+        """Statistics pooling, not mean pooling.
+
+        The first version ended in `h.mean(dim=2)`, and that single line
+        explains the other failure in the first run: autocorrelation of
+        |returns| came out at 0.022 against a real 0.193, i.e. no volatility
+        clustering at all. A critic that averages its features over time cannot
+        distinguish a path whose volatility is bunched from one whose identical
+        volatility is spread evenly — the time-average is the same either way.
+        With no critic signal to separate them, the generator had no reason to
+        cluster anything.
+
+        Pooling the standard deviation alongside the mean restores exactly that
+        distinction: dispersion over time is what clustering *is*. Min and max
+        are carried too, so the extremes a tail-bearing path produces survive
+        pooling instead of being averaged away.
+        """
+
         def __init__(self, cfg: TrainConfig):
             super().__init__()
             self.inp = nn.Conv1d(len(CHANNELS) + cfg.cond_channels(), cfg.hidden, 1)
             self.blocks = nn.ModuleList([
                 TCNBlock(cfg.hidden, 2 ** i, cfg.kernel_size) for i in range(cfg.n_layers)
             ])
-            self.head = nn.Linear(cfg.hidden, 1)
+            self.head = nn.Linear(cfg.hidden * 4, 1)
 
         def forward(self, x, cond):
             h = self.inp(torch.cat([x, cond], dim=1))
             for block in self.blocks:
                 h = block(h)
-            return self.head(h.mean(dim=2)).squeeze(-1)
+            pooled = torch.cat([h.mean(dim=2), h.std(dim=2),
+                                h.amin(dim=2), h.amax(dim=2)], dim=1)
+            return self.head(pooled).squeeze(-1)
 
     return Generator, Critic
 
