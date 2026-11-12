@@ -15,13 +15,12 @@ from pathlib import Path
 import rs  # noqa: F401
 from rs import OUT_DIR
 from rs.config import load_config
-from rs.protocol import SPEC_V2, generation_report, share_tolerance
+from rs.protocol import generation_report, share_tolerance
 from rs.train import load_paths
 
 DIR = OUT_DIR / "dashboard"
 LABELS = {"real": "History (33 real expiry days)", "generator": "Generator, drift-calibrated",
           "generator_raw": "Generator, raw", "bootstrap": "Block bootstrap", "garch": "GJR-GARCH"}
-CAND = {"gan_run2": "Generator", "bootstrap": "Block bootstrap", "garch": "GJR-GARCH"}
 
 
 def write(name: str, rows: list) -> None:
@@ -35,6 +34,27 @@ def write(name: str, rows: list) -> None:
 
 def r(x, n=4):
     return round(float(x), n)
+
+
+def fidelity_rows(ev: dict, cand: dict) -> list:
+    ref = ev["reference"]
+    tol = share_tolerance(ref["leverage_share_negative"], ref["n_sessions"])
+    bands = {"excess_kurtosis": ("Fat tails (excess kurtosis)", ref["excess_kurtosis"] * 0.5, ref["excess_kurtosis"] * 2),
+             "acf_abs_1": ("Volatility clustering (acf of |r|, lag 1)", ref["acf_abs_1"] - 0.10, ref["acf_abs_1"] + 0.10),
+             "clustering_gap": ("Clustering gap", ref["clustering_gap"] * 0.6, None),
+             "leverage_mean": ("Leverage effect (return / volatility corr.)", ref["leverage_mean"] - 0.15, ref["leverage_mean"] + 0.15),
+             "leverage_share_negative": ("Sessions with negative leverage", max(0.75, ref["leverage_share_negative"] - tol), min(1.0, ref["leverage_share_negative"] + tol)),
+             "tau_int_within": ("Persistence inside a session (minutes)", ref["tau_int_within"] * 0.5, ref["tau_int_within"] * 2),
+             "level_dispersion": ("Volatility level spread between sessions", ref["level_dispersion"] * 0.5, ref["level_dispersion"] * 2)}
+    rows = []
+    for key, (label, lo, hi) in bands.items():
+        row = {"metric": key, "label": label, "real": r(ref[key]),
+               "band_low": r(lo), "band_high": "" if hi is None else r(hi)}
+        for c in cand:
+            row[c] = r(ev["candidates"][c]["metrics"][key])
+            row[f"{c}_pass"] = int(ev["candidates"][c]["comparison"]["checks"][key])
+        rows.append(row)
+    return rows
 
 
 def main() -> None:
@@ -72,42 +92,62 @@ def main() -> None:
         "history_winner_rank_generated": g["history_winner_rank"],
         "generated_best": g["best_label"], "pbo_generated": r(g["pbo"]["pbo"], 3)}])
 
-    ev = json.loads((OUT_DIR / "eval_v2_bnf_2023.json").read_text())
-    ref = ev["reference"]
-    acc = SPEC_V2["acceptance"]
-    tol = share_tolerance(ref["leverage_share_negative"], ref["n_sessions"])
-    bands = {"excess_kurtosis": ("Fat tails (excess kurtosis)", ref["excess_kurtosis"] * 0.5, ref["excess_kurtosis"] * 2),
-             "acf_abs_1": ("Volatility clustering (acf of |r|, lag 1)", ref["acf_abs_1"] - 0.10, ref["acf_abs_1"] + 0.10),
-             "clustering_gap": ("Clustering gap", ref["clustering_gap"] * 0.6, None),
-             "leverage_mean": ("Leverage effect (return / volatility corr.)", ref["leverage_mean"] - 0.15, ref["leverage_mean"] + 0.15),
-             "leverage_share_negative": ("Sessions with negative leverage", max(0.75, ref["leverage_share_negative"] - tol), min(1.0, ref["leverage_share_negative"] + tol)),
-             "tau_int_within": ("Persistence inside a session (minutes)", ref["tau_int_within"] * 0.5, ref["tau_int_within"] * 2),
-             "level_dispersion": ("Volatility level spread between sessions", ref["level_dispersion"] * 0.5, ref["level_dispersion"] * 2)}
-    rows = []
-    for key, (label, lo, hi) in bands.items():
-        row = {"metric": key, "label": label, "real": r(ref[key]),
-               "band_low": r(lo), "band_high": "" if hi is None else r(hi)}
-        for c in CAND:
-            row[c] = r(ev["candidates"][c]["metrics"][key])
-            row[f"{c}_pass"] = int(ev["candidates"][c]["comparison"]["checks"][key])
-        rows.append(row)
-    write("fidelity", rows)
+    for dataset, suffix, gan in (("bnf_2023", "", "gan_run2"), ("nifty_2020", "_2020", "gan_2020")):
+        cand = {gan: "Generator", "bootstrap": "Block bootstrap", "garch": "GJR-GARCH"}
+        ev = json.loads((OUT_DIR / f"eval_v2_{dataset}.json").read_text())
+        write("fidelity" + suffix, fidelity_rows(ev, cand))
+        ml = json.loads((OUT_DIR / f"ml_scores_{dataset}.json").read_text())
+        ref_pred = ml["predictive"]["real (train on real)"]["mean"]
+        srows = []
+        if dataset == "bnf_2023":
+            dry, _ = load_paths(OUT_DIR / "runs_dryrun" / "raw_dryrun.npz")
+            untrained = generation_report(dry, load_config(), "v2")
+            srows.append({"candidate": "untrained", "label": "Untrained generator",
+                          "impossible_pct": r(100 * untrained["raw_rejection_rate"], 1),
+                          "paths": untrained["total_generated"], "bands_failed": "",
+                          "discriminative": "", "discriminative_sd": "", "predictive_ratio": ""})
+        for c, label in cand.items():
+            rep = ev["candidates"][c]["generation_report"]
+            srows.append({"candidate": c, "label": label, "impossible_pct": r(100 * rep["raw_rejection_rate"], 1),
+                          "paths": rep["total_generated"], "bands_failed": len(ev["candidates"][c]["comparison"]["failed"]),
+                          "discriminative": r(ml["discriminative"][c]["mean"], 3),
+                          "discriminative_sd": r(ml["discriminative"][c]["sd"], 3),
+                          "predictive_ratio": r(ml["predictive"][c]["mean"] / ref_pred, 3)})
+        write("scores" + suffix, srows)
 
-    ml = json.loads((OUT_DIR / "ml_scores_bnf_2023.json").read_text())
-    dry, _ = load_paths(OUT_DIR / "runs_dryrun" / "raw_dryrun.npz")
-    untrained = generation_report(dry, load_config(), "v2")
-    ref_pred = ml["predictive"]["real (train on real)"]["mean"]
-    srows = [{"candidate": "untrained", "label": "Untrained generator",
-              "impossible_pct": r(100 * untrained["raw_rejection_rate"], 1), "paths": untrained["total_generated"],
-              "bands_failed": "", "discriminative": "", "discriminative_sd": "", "predictive_ratio": ""}]
-    for c, label in CAND.items():
-        rep = ev["candidates"][c]["generation_report"]
-        srows.append({"candidate": c, "label": label, "impossible_pct": r(100 * rep["raw_rejection_rate"], 1),
-                      "paths": rep["total_generated"], "bands_failed": len(ev["candidates"][c]["comparison"]["failed"]),
-                      "discriminative": r(ml["discriminative"][c]["mean"], 3),
-                      "discriminative_sd": r(ml["discriminative"][c]["sd"], 3),
-                      "predictive_ratio": r(ml["predictive"][c]["mean"] / ref_pred, 3)})
-    write("scores", srows)
+    mrows = []
+    for dataset, label in (("nifty_2020", "NIFTY 2020, same-period sessions held out"),
+                           ("bnf_2023", "BankNifty, later period as non-members")):
+        m = json.loads((OUT_DIR / f"eval_v2_{dataset}.json").read_text())["memorization"]
+        rule, gen, ctrl = m["flag_if"], m["generator"], m["positive_control"]
+        flagged = (gen["copy_rate"] > rule["copy_rate_above"]
+                   or gen["membership_auc"] > rule["membership_auc_above"])
+        verdict = "inconclusive" if not m["control_caught"] else ("flagged" if flagged else "not flagged")
+        mrows.append({"dataset": dataset, "label": label, "verdict": verdict,
+                      "copy_rate_pct": r(100 * gen["copy_rate"], 1),
+                      "copy_limit_pct": r(100 * rule["copy_rate_above"], 0),
+                      "membership_auc": r(gen["membership_auc"], 2),
+                      "auc_limit": r(rule["membership_auc_above"], 2),
+                      "control_copy_rate_pct": r(100 * ctrl["copy_rate"], 0),
+                      "control_auc": r(ctrl["membership_auc"], 2),
+                      "control_caught": int(m["control_caught"]),
+                      "held_out_windows": gen["n_nonmembers"]})
+    write("memorization", mrows)
+
+    dg = json.loads((OUT_DIR / "diagnostics_nifty_2020.json").read_text())
+    cd, rr, dc = dg["copy_diagnostic"], dg["regime_response"], dg["drift_calibration"]
+    sm = cd["session_matched"]
+    write("diagnostics_2020", [{
+        "row": "nifty_2020",
+        "regime_response_real": r(rr["real"], 2), "regime_response_generator": r(rr["generator"], 2),
+        "matched_sessions": sm["sessions_per_set"],
+        "matched_training_pct": r(100 * sm["training_sets"]["mean"], 1),
+        "matched_training_p05_pct": r(100 * sm["training_sets"]["p05"], 1),
+        "matched_training_p95_pct": r(100 * sm["training_sets"]["p95"], 1),
+        "matched_never_seen_pct": r(100 * sm["never_seen_set"], 2),
+        "drift_real_pct": r(100 * dc["real"]["mean_window_return"], 2),
+        "drift_raw_pct": r(100 * dc["generator_raw"]["mean_window_return"], 2),
+        "drift_calibrated_pct": r(100 * dc["generator_calibrated"]["mean_window_return"], 2)}])
 
     drift = json.loads((OUT_DIR / "drift.json").read_text())
     drows = []

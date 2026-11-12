@@ -217,7 +217,7 @@ the calibrated wing cap, now soft.)
 - **Memorization FLAGGED** by the pre-registered rule: copy rate 6.7% > 5%
   (membership AUC 0.44, control caught at 100% / 1.00). `diagnose_2020.py` shows
   the evidence for copying is weak (session-matched: training 2.7% [0–6.7%] vs
-  never-seen 0.7%; flags concentrate in quiet "normal" windows; never-seen
+  never-seen 0.75%; flags concentrate in quiet "normal" windows; never-seen
   conditioning flags more than member conditioning) — but the flag stands.
   Yardstick = 1st percentile of 45 held-out windows ≈ their minimum.
 - Regime response matches real (stressed/calm 6.15 vs 6.23, on never-seen

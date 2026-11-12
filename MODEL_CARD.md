@@ -233,7 +233,7 @@ What drives the flag (`out/diagnostics_nifty_2020.json`; descriptive, it does
 not change the result):
 
 - Compared at equal size (15 sessions each), groups of training sessions sit
-  within the copy line of 2.7% of generated windows on average, against 0.7%
+  within the copy line of 2.7% of generated windows on average, against 0.75%
   for the never-seen sessions. But the training figure ranges from 0% to 6.7%
   depending on which 15 sessions are drawn, and in 28% of draws the training
   sessions are no closer than the never-seen ones.
