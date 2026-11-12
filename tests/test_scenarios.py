@@ -77,6 +77,16 @@ class TestRisk(unittest.TestCase):
         self.assertEqual(out["n"], 3)
         self.assertAlmostEqual(out["win_rate"], 2 / 3)
 
+    def test_drift_check_flags_a_trending_request_only(self):
+        from rs.scenarios import drift_check
+        flat = drift_check({"return_mean": 0.001, "return_sd": 0.01})
+        self.assertFalse(flat["trending"])
+        self.assertNotIn("warning", flat)
+        up = drift_check({"return_mean": 0.03, "return_sd": 0.01})
+        self.assertTrue(up["trending"])
+        self.assertIn("+3.00%", up["warning"])
+        self.assertTrue(drift_check({"return_mean": -0.02, "return_sd": 0.01})["trending"])
+
 
 class TestApi(unittest.TestCase):
     def test_health_and_errors_need_no_model(self):
@@ -95,6 +105,7 @@ class TestApi(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(body["drift_calibrated"])
         self.assertEqual(body["index_risk"]["n"], 8)
+        self.assertIn("trending", body["drift_check"])
         self.assertEqual(handle("/scenarios", {"regime": ["panic"]})[0], 400)
 
 

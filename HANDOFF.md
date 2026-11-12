@@ -50,23 +50,25 @@ so the end is roughly late November 2026.
 | Protocol v1 | `rs/protocol.py` | frozen, kept, results still verifiable |
 | **Protocol v2** | `rs/protocol.py` | **frozen at `f0de452`, sha256 `311361ec…`** (§5) |
 | Build + freeze v2 inputs | `build_v2.py` | done; `out/manifest_v2.json` |
-| Evaluate under v2 | `evaluate_v2.py` | done for bnf_2023; nifty_2020 waits on training |
+| Evaluate under v2 | `evaluate_v2.py` | done for both datasets |
 | Memorization test | `rs/memorization.py` | done, with positive control |
 | Sealed holdout | `seal.py` | built, hashed, **never opened** |
-| TCN-GAN | `rs/train.py` | run 2 scored under v2; **2020 run training** |
+| TCN-GAN | `rs/train.py` | run 2 and the 2020 model both scored under v2 |
 | Demo figures | `rs/plots.py`, `make_figures.py` | all 5 screens + 3 supporting figures |
 | DP-SGD ablation | — | **cut** |
 | Ablation matrix | — | **cut** |
 | SyntheticFeed → backtester | — | **cut** (not blocked: 2020 data is fixed-contract) |
 
 ```bash
-python3 -m unittest discover -s tests        # 204 tests, ~15 s
+python3 -m unittest discover -s tests        # 227 tests, ~15 s
 python3 featurize_ctp.py "/Users/ktapas/Downloads/2020 jan to jun"   # once
 python3 build_v2.py                          # windows + frozen references (~7 min)
 python3 train_run.py --updates 1100 --windows out/windows_train_v2_nifty_2020.npz \
     --out out/runs_v2/nifty_2020 --no-generate              # ~4 h CPU
 python3 evaluate_v2.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
 python3 evaluate_v2.py --dataset nifty_2020 --checkpoint out/runs_v2/nifty_2020/tcn_gan_seed7.pt --label gan_2020
+python3 diagnose_2020.py                     # what drives the 2020 memorization flag
+python3 drift_by_condition.py                # drift by regime x days to expiry, both models
 python3 make_figures.py                      # every figure, from saved results only
 python3 seal.py status                       # the June 2020 seal; `open` runs ONCE
 ```
@@ -82,6 +84,13 @@ tau-binned mean (fitted on TRAINING conditions only) → −0.008% on eval, and 
 applied by default in the stress test and API. **Residual, not fixed: generated
 windows still trend ~1.9× as much as real (sd 0.81% vs 0.41%).** Real fix =
 retrain with a drift / cumulative-return penalty (not done; ask the user).
+The 2020 model drifts the other way (up, +2.5% per 300 min). And the
+calibration fixes only the AVERAGE: drift also depends on regime
+(`drift_by_condition.py`): after correction a BankNifty "normal" API expiry day
+averages +1.30%, a 2020 "stressed" one +3.67%. The API now returns a
+`drift_check` with every response (warns when |mean| > 0.5 × sd).
+**Colab:** `colab/train_tcn_gan.ipynb` is v1-era (loads windows_train_v1, no
+mid-run saves); `--device mps` (M1 GPU, torch 2.8 reports it) is untested.
 
 
 **v1's long-memory metric measured how windows were stacked, not the market.**
@@ -199,12 +208,25 @@ Untrained generator under v2 rules: **84%** raw violations (39 butterfly
 arbitrages, 3 impossible IVs) → trained **0.0%**. (v1 said 90%; the difference is
 the calibrated wing cap, now soft.)
 
-### nifty_2020 — training in progress
+### nifty_2020 — trained and scored (2026-11-12)
 
-`out/runs_v2/nifty_2020/train.log`. 183 member windows / 61 sessions, 550 epochs
-= 1,100 updates (matching run 2), started 2026-11-12. Then:
-`evaluate_v2.py --dataset nifty_2020 …`, `make_figures.py`, and — only when the
-user decides the model is final — `seal.py open`.
+183 member windows / 61 sessions, 550 epochs = 1,100 updates (matching run 2),
+215 min on CPU. Scored once on May 2020 (11 sessions, 33 windows),
+`out/eval_v2_nifty_2020.json`:
+- **0 of 8 bands failed** (bootstrap 4, GARCH 5); 0 of 33 raw paths impossible.
+- **Memorization FLAGGED** by the pre-registered rule: copy rate 6.7% > 5%
+  (membership AUC 0.44, control caught at 100% / 1.00). `diagnose_2020.py` shows
+  the evidence for copying is weak (session-matched: training 2.7% [0–6.7%] vs
+  never-seen 0.7%; flags concentrate in quiet "normal" windows; never-seen
+  conditioning flags more than member conditioning) — but the flag stands.
+  Yardstick = 1st percentile of 45 held-out windows ≈ their minimum.
+- Regime response matches real (stressed/calm 6.15 vs 6.23, on never-seen
+  sessions; the May eval holds no calm window, so the protocol ratio is NaN).
+- Discriminative 0.23 ± 0.18 (unreadable on 33 windows), predictive 1.13×.
+- **Drifts UP** (+2.5% per 300 min on eval windows); calibration
+  `out/runs_v2/nifty_2020/drift_calibration.json` → +0.01%; spread matches real.
+- No stress test / overfit check: 6 monthly expiries only.
+- Seal still closed: `seal.py open` only when the user says the model is final.
 
 ### History (v1)
 
@@ -303,11 +325,14 @@ data into a chat**; analyse locally and surface aggregates only).
 
 ## 7. Open items, in order
 
-1. **Finish the 2020 run** (in progress), then `evaluate_v2.py --dataset
-   nifty_2020`, `make_figures.py`, commit, update the deck's results slides.
+1. **Ask the user** about the drift-penalty retrain (both models drift; where:
+   local CPU, M1 `mps`, or Colab) — before or instead of opening the seal.
 2. **Ask the user** whether the model is final and the seal should be opened.
-   One-way door.
-3. Final presentation — the deck is updated around v2; check the user's final
+   One-way door; a retrain after opening it would be scored on a used holdout.
+3. **Data:** the pre-stated rule ("buy 2020 H2, ₹500, if the 2020 memorization
+   test flags or the model scores clearly worse") is met: it flagged.
+   User decides.
+4. Final presentation — the deck is updated around v2; check the user's final
    presentation length (the proposal round was 5–7 minutes).
 
 **Built 2026-11-12 (the "market scenario generator" spec, items 1–5):**

@@ -1,0 +1,60 @@
+{
+  "dataset": "nifty_2020",
+  "checkpoint": "out/runs_v2/nifty_2020/tcn_gan_seed7.pt",
+  "git_commit": "04e287b5a1b3ba3fbd2c30a7f3461dbdefebd646",
+  "descriptive_only": true,
+  "copy_diagnostic": {
+    "copy_line": 9.31353885995571,
+    "copy_rate": 0.067,
+    "session_matched": {
+      "sessions_per_set": 15,
+      "draws": 200,
+      "mean_windows_per_training_set": 45.0,
+      "training_sets": {
+        "mean": 0.0269825,
+        "p05": 0.0,
+        "p95": 0.067
+      },
+      "never_seen_set": 0.0075,
+      "share_of_draws_training_not_above_never_seen": 0.28
+    },
+    "flagged_share_by_regime": {
+      "calm": 0.0015748031496062992,
+      "normal": 0.17092866756393002,
+      "stressed": 0.00964630225080386
+    },
+    "flagged_share_by_condition_source": {
+      "training": 0.059,
+      "never_seen": 0.075
+    },
+    "embedding_norm_median": {
+      "flagged": 7.00605647668451,
+      "not_flagged": 10.877302942326185,
+      "training": 11.539021447805947
+    }
+  },
+  "regime_response": {
+    "measured_on": "never-seen 2020 sessions (evaluation windows hold no calm window)",
+    "windows_by_regime": [
+      12,
+      21,
+      12
+    ],
+    "real": 6.228740828348131,
+    "generator": 6.150748759220873
+  },
+  "drift_calibration": {
+    "real": {
+      "mean_window_return": -0.003350040470043072,
+      "sd_window_return": 0.009261802570675149
+    },
+    "generator_raw": {
+      "mean_window_return": 0.025146035970390362,
+      "sd_window_return": 0.007581974965726998
+    },
+    "generator_calibrated": {
+      "mean_window_return": 0.00012448024640426022,
+      "sd_window_return": 0.009503529424692715
+    }
+  }
+}

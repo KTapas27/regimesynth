@@ -132,9 +132,18 @@ def main() -> None:
         blob = load_eval(dataset)
         if blob and blob.get("memorization"):
             m = blob["memorization"]
+            rule = m["flag_if"]
             if not m["control_caught"]:
                 title += (f"\nINCONCLUSIVE by the pre-registered rule: copier AUC "
                           f"{m['positive_control']['membership_auc']:.2f} < 0.90")
+            elif m["generator"]["copy_rate"] > rule["copy_rate_above"]:
+                title += (f"\nFLAGGED by the pre-registered rule: copy rate "
+                          f"{100 * m['generator']['copy_rate']:.1f}% > "
+                          f"{100 * rule['copy_rate_above']:.0f}%")
+            elif m["generator"]["membership_auc"] > rule["membership_auc_above"]:
+                title += (f"\nFLAGGED by the pre-registered rule: membership AUC "
+                          f"{m['generator']['membership_auc']:.2f} > "
+                          f"{rule['membership_auc_above']:.2f}")
             panels.append((title, m["generator"], m["positive_control"]))
     if panels:
         made.append(plots.memorization_histograms(panels))

@@ -100,6 +100,31 @@ def index_risk(gen: dict) -> dict:
             "atm_iv_end_median": float(np.median(np.asarray(gen["atm_iv"])[:, -1]))}
 
 
+# A display threshold, chosen after the per-request drift below was found; not a
+# protocol rule. Real sessions average about zero (BankNifty evaluation windows:
+# -0.01% to +0.02% by regime, sd 0.4-0.5%), so a generated mean this large
+# relative to the spread is the model's drift, not a forecast.
+DRIFT_WARN_RATIO = 0.5
+
+
+def drift_check(risk: dict) -> dict:
+    """Is this request's generated market trending? The drift calibration fixes
+    the average over training conditions, not any single request: a normal
+    BankNifty expiry day still averages about +1.3% a session after it, a
+    stressed NIFTY 2020 expiry day about +3.7% (out/drift_by_condition.json)."""
+    mean, sd = float(risk["return_mean"]), float(risk["return_sd"])
+    ratio = abs(mean) / sd if sd > 0 else float("inf")
+    out = {"mean_session_return": mean, "sd_session_return": sd,
+           "mean_over_sd": ratio, "warn_above": DRIFT_WARN_RATIO,
+           "trending": bool(ratio > DRIFT_WARN_RATIO)}
+    if out["trending"]:
+        out["warning"] = (f"generated sessions average {100 * mean:+.2f}% against a spread of "
+                          f"{100 * sd:.2f}%; real sessions average about zero, so this is the "
+                          "model's drift, not a forecast. Treat tail figures for this request "
+                          "with caution.")
+    return out
+
+
 def strategy_risk(gen: dict, spec_name: str = "bn_expiry_day_strangle") -> dict:
     """A QuantLab spec on every generated session; rupee P&L after costs."""
     from .config import load_config

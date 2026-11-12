@@ -7,7 +7,9 @@
     GET /stress?dataset=bnf_2023&regime=stressed&n=50&iv0=0.18&spot=50000&dte=0&spec=bn_expiry_day_strangle
 
 Generated returns are drift-calibrated by default (rs.calibration); pass
-calibrated=0 for the raw generator. Every response says which it got.
+calibrated=0 for the raw generator. Every response says which it got, and
+carries a `drift_check`: the calibration fixes the average drift over training
+conditions, not a given request's, so a response whose sessions trend says so.
 
 /scenarios returns index-level risk plus a few downsampled example paths;
 /stress runs the strategy and returns its P&L distribution. n is capped (500
@@ -53,8 +55,9 @@ def handle(path: str, query: dict) -> tuple:
                                      p["dte"], seed=p["seed"], calibrated=p["calibrated"])
             step = max(1, len(gen["timestamps"]) // 60)
             examples = [np.round(gen["spot"][i, ::step], 2).tolist() for i in range(min(5, p["n"]))]
+            risk = scenarios.index_risk(gen)
             return 200, {"request": p, "drift_calibrated": gen["drift_calibrated"],
-                         "index_risk": scenarios.index_risk(gen),
+                         "drift_check": scenarios.drift_check(risk), "index_risk": risk,
                          "example_spot_paths": examples, "minutes_per_point": step}
         if path == "/stress":
             if p["n"] > STRESS_CAP:
@@ -62,9 +65,10 @@ def handle(path: str, query: dict) -> tuple:
             gen = scenarios.sessions(p["dataset"], p["regime"], p["n"], p["iv0"], p["spot0"],
                                      p["dte"], seed=p["seed"], calibrated=p["calibrated"])
             risk = scenarios.strategy_risk(gen, p["spec"])
+            index = scenarios.index_risk(gen)
             return 200, {"request": p, "drift_calibrated": gen["drift_calibrated"],
-                         "strategy_risk": risk,
-                         "index_risk": scenarios.index_risk(gen)}
+                         "drift_check": scenarios.drift_check(index),
+                         "strategy_risk": risk, "index_risk": index}
         return 404, {"error": "unknown path", "paths": ["/health", "/scenarios", "/stress"]}
     except (ValueError, KeyError, FileNotFoundError) as e:
         return 400, {"error": str(e)}

@@ -12,7 +12,7 @@ file; the file is named beside each table.
 | Generates | One trading session, minute by minute: index log return, change in log ATM implied volatility, smile slope, smile curvature |
 | Conditioned on | Regime label (calm / normal / stressed, from the previous session's realised volatility), the time-to-expiry clock, the opening ATM volatility |
 | Architecture | 8 dilated residual blocks per network (dilations 1–128, kernel 3), receptive field 1,021 minutes; 32-dimensional noise per minute; critic pools mean, sd, min and max over time |
-| Versions | **BankNifty model**: GAN run 2, trained 2026-10-08 at commit `6db0520`, 1,100 generator updates. **NIFTY 2020 model**: see the last section |
+| Versions | **BankNifty model**: GAN run 2, trained 2026-10-08 at commit `6db0520`, 1,100 generator updates. **NIFTY 2020 model**: trained 2026-11-12 at commit `04e287b`, 1,100 generator updates (550 epochs, 215 minutes on CPU); results in the last section |
 | Owner | Tapas Kammula, BITS Pilani Dubai Campus — Generative AI course project, 2026 |
 | Code | `rs/train.py`; evaluated under protocol v2 (`rs/protocol.py`, sha256 `311361ec…`) |
 
@@ -52,7 +52,7 @@ for the BankNifty model the wings are extrapolated. Overnight gaps and gaps over
 | | Period | Size | Status |
 |---|---|---|---|
 | BankNifty evaluation | 2025-07 → 2026-01 (7 cycles, 1 buffer cycle discarded) | 132 sessions, 390 windows | development set: scored repeatedly |
-| NIFTY evaluation | 2020-05-09 → 2020-05-28 | 11 sessions, 33 windows | scored |
+| NIFTY evaluation | 2020-05-09 → 2020-05-28 | 11 sessions, 33 windows | scored once |
 | NIFTY sealed holdout | 2020-05-29 → 2020-06-25 | 18 sessions, 52 windows | **never scored**; hashed; opened once by `seal.py` |
 
 ## Results — BankNifty model
@@ -104,22 +104,34 @@ variant ranks 18th of 25.
 
 ## Limitations and known defects
 
-1. **Return drift tied to time to expiry.** Uncorrected, the generator falls
-   about 2.6% per 300 minutes near expiry, where real markets average zero.
-   The critic judges minute increments, where 0.002% a minute is invisible.
-   Every protocol band subtracts the mean, so the protocol did not see it
-   either. A post-hoc correction (`rs/calibration.py`), fitted on training data
-   only, removes the average drift (on evaluation windows: −0.637% → −0.008%,
-   real −0.006%). It is applied by default and labelled in every output.
-2. **Generated sessions trend about 1.9× as much as real ones** even after that
-   correction (window-return spread 0.81% against 0.41%). Expect a short-volatility
-   strategy to look worse on generated days than it would in a real market.
-3. **Weak response to the regime it is asked for.** Calm → normal raises real
+1. **Return drift.** Both models drift, in opposite directions. Uncorrected,
+   the BankNifty model falls about 2.6% per 300 minutes near expiry; the NIFTY
+   2020 model rises about 2.5% per 300 minutes almost everywhere. Real markets
+   average about zero. The critic judges minute increments, where 0.002% a
+   minute is invisible, and every protocol band subtracts the mean, so the
+   protocol did not see it either. A post-hoc correction (`rs/calibration.py`),
+   fitted on training data only, removes the **average** drift on evaluation
+   windows (BankNifty −0.637% → −0.008%, real −0.006%; NIFTY 2020 +2.515% →
+   +0.012%, real −0.335%). It is applied by default and labelled in every output.
+2. **The correction fixes the average, not each condition** (`out/drift_by_condition.json`).
+   The drift also depends on the regime asked for. On evaluation windows after
+   correction, BankNifty "normal" windows average +0.75% (real +0.02%) and NIFTY
+   2020 "stressed" windows −0.71% (real −0.27%). On full sessions requested
+   through the scenario API it is larger: a BankNifty "normal" expiry day
+   averages +1.30% (spread 0.45%), a NIFTY 2020 "stressed" expiry day +3.67%
+   (spread 1.08%). The API reports this per request (`drift_check`). For
+   BankNifty it also makes generated windows trend about 1.9× as much as real
+   ones (window-return spread 0.81% against 0.41%), so expect a short-volatility
+   strategy to look worse on generated days than it would in a real market; for
+   NIFTY 2020 the spread matches (0.95% against 0.93%). The proper fix is a
+   drift penalty in training, not yet done.
+3. **BankNifty model: weak response to the regime it is asked for.** (The NIFTY
+   2020 model's response matches real data.) Calm → normal raises real
    volatility 23% and generated volatility 8%. The between-session level spread
    fails its band (ratio 0.49 against 0.50).
-4. **Easily distinguished.** A small classifier tells generated sessions from
+4. **BankNifty model: easily distinguished.** A small classifier tells generated sessions from
    real ones about 87% of the time.
-5. **Evaluated on a calmer market than it trained on.** Half the evaluation
+5. **BankNifty model: evaluated on a calmer market than it trained on.** Half the evaluation
    sessions had implied volatility below the training data's 1st percentile.
 6. **Generated sessions are longer than training windows** (374 minutes vs 300)
    when used for a full trading day; the last hour is extrapolation.
@@ -127,6 +139,9 @@ variant ranks 18th of 25.
    strategies exit at the last priceable minute (typically 14:55–15:09).
 8. **Option prices are model prices**, not quotes, for real and generated days
    alike; every fill pays 1% slippage.
+9. **NIFTY 2020 model: small evaluation, memorization flagged.** Eleven May
+   sessions are all it was scored on, and the copy-rate test flags it (6.7%
+   against a 5% limit) on a yardstick built from only 15 held-out sessions.
 
 ## Ethical considerations
 
@@ -161,12 +176,83 @@ python3 ml_scores_run.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.
 python3 stress_run.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt \
     --drift-calibration out/runs/drift_calibration_gan_run2.json
 python3 overfit_run.py --dataset bnf_2023 && python3 drift_run.py
+python3 evaluate_v2.py --dataset nifty_2020 --checkpoint out/runs_v2/nifty_2020/tcn_gan_seed7.pt --label gan_2020
+python3 ml_scores_run.py --dataset nifty_2020 --checkpoint out/runs_v2/nifty_2020/tcn_gan_seed7.pt --label gan_2020
+python3 diagnose_2020.py && python3 drift_by_condition.py
 python3 scenario_api.py --port 8800
 ```
 
-## NIFTY 2020 model
+## Results — NIFTY 2020 model
 
-Training in progress at the time of writing (1,100 generator updates on 61
-sessions, January–April 2020). Results, memorization on same-period held-out
-sessions, and — only when its owner decides the model is final — the sealed
-June holdout will be added here.
+Trained on 61 sessions from January to April 2020, which include the COVID
+crash; scored once on 11 sessions in May 2020 (33 windows). Every 5th training
+session (15 sessions, 45 windows) was held out of training for the memorization
+test. The June holdout is still sealed.
+
+**Fidelity under protocol v2** (`out/eval_v2_nifty_2020.json`). Same conditions
+for every candidate.
+
+| | Real | GAN | Bootstrap | GARCH |
+|---|---|---|---|---|
+| Excess kurtosis | 3.41 | 3.66 | 15.78 ✗ | 13.34 ✗ |
+| acf \|r\| lag 1 | 0.131 | 0.170 | 0.423 ✗ | 0.336 ✗ |
+| Leverage (return–volatility correlation) | −0.280 | −0.276 | −0.195 | −0.005 ✗ |
+| Sessions with negative leverage | 100% | 100% | 100% | 54.5% ✗ |
+| Persistence inside a session (τ, minutes) | 5.46 | 3.18 | 13.70 ✗ | 9.47 |
+| Volatility-level spread between sessions | 0.180 | 0.252 | 0.626 ✗ | 0.500 ✗ |
+| Bands failed (of 8) | — | **0** | 4 | 5 |
+
+**Hallucination** — 0 of 33 raw paths broke a hard rule, for all three models.
+Thirty-three paths cannot show a rate below about 9%, so this says little.
+
+**Regime response** (`out/diagnostics_nifty_2020.json`). The May evaluation
+windows hold no calm window, so the protocol's stressed ÷ calm ratio is
+undefined there. On the 15 never-seen sessions, which hold all three regimes,
+stressed sessions move 6.23× as much as calm ones in real data and 6.15× in
+generated data. Unlike the BankNifty model, this one delivers the regime it is
+asked for. 2020's regimes are far apart (calm January against the March crash),
+which makes the contrast easier to learn.
+
+**Learned scores** (`out/ml_scores_nifty_2020.json`, 5 seeds, split by session):
+
+| | GAN | Bootstrap | GARCH |
+|---|---|---|---|
+| Discriminative (0 = indistinguishable, 0.5 = always told apart) | 0.23 ± 0.18 | 0.32 ± 0.07 | 0.27 ± 0.04 |
+| Predictive (forecast error after training on it ÷ after training on real data) | 1.13 | 1.05 | 1.15 |
+
+The discriminative score has 33 real windows from 11 sessions to work with; a
+spread of ±0.18 across seeds means it cannot rank the models.
+
+**Memorization — flagged by the pre-registered rule.** The positive control
+was caught (copy rate 100%, membership AUC 1.00), so the test is readable. The
+generator's copy rate is **6.7%**, above the 5% limit; its membership AUC is
+0.44, below the 0.60 limit. The block bootstrap, which resamples training data
+by design, scores 2.0% and 0.44.
+
+What drives the flag (`out/diagnostics_nifty_2020.json`; descriptive, it does
+not change the result):
+
+- Compared at equal size (15 sessions each), groups of training sessions sit
+  within the copy line of 2.7% of generated windows on average, against 0.7%
+  for the never-seen sessions. But the training figure ranges from 0% to 6.7%
+  depending on which 15 sessions are drawn, and in 28% of draws the training
+  sessions are no closer than the never-seen ones.
+- Almost all flagged windows were asked for the "normal" regime (17% of that
+  output, against 0.2% of calm and 1.0% of stressed), and they are quiet
+  windows (median size 7.0 in the embedding, against 10.9 for the rest).
+- Conditioning on never-seen windows produces more flags (7.5%) than
+  conditioning on training windows (5.9%). A copier would do the opposite.
+
+So the evidence that the model copies particular training windows is weak, and
+the membership attack finds nothing. The rule was fixed before the model
+existed, though, and the result stands as flagged. The yardstick is the main
+weakness: its copy line is the 1st percentile of 45 held-out windows from 15
+sessions, which is in effect their minimum. More held-out sessions, which more
+data would give, would make it stable.
+
+**Drift** — see limitations 1 and 2. This model drifts upward, the opposite of
+the BankNifty model.
+
+**Not run on this model:** the strategy stress test and the overfitting check.
+The 2020 data holds six monthly expiries (front month only), too few expiry
+days for either, and the strategy spec is BankNifty's.

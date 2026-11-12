@@ -8,9 +8,10 @@ calendar, cache). Nothing in that repo is copied or modified, the same
 arrangement QuantLab uses.
 
 ```bash
-python3 -m unittest discover -s tests # 226 tests
+python3 -m unittest discover -s tests # 227 tests
 python3 build_v2.py                   # protocol v2 inputs + frozen references
 python3 evaluate_v2.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
+python3 evaluate_v2.py --dataset nifty_2020 --checkpoint out/runs_v2/nifty_2020/tcn_gan_seed7.pt --label gan_2020
 python3 make_figures.py               # every demo figure, from saved results
 python3 seal.py status                # the sealed June 2020 holdout
 ```
@@ -25,8 +26,11 @@ is an edge or luck (Deflated Sharpe, probability of backtest overfitting);
 `drift_run.py` watches whether the market has left the training range;
 `scenario_api.py` serves generated sessions and their risk over HTTP; and
 `export_dashboard.py` feeds the RegimeSynth Risk Desk dashboard. Generated
-returns are drift-calibrated by default (`rs/calibration.py`) because GAN run 2
-drifts with time to expiry — see the model card's limitations.
+returns are drift-calibrated by default (`rs/calibration.py`) because both
+models drift (BankNifty down near expiry, NIFTY 2020 up). The calibration fixes
+the average only; `drift_by_condition.py` measures what is left per regime and
+days to expiry, and every API response carries a `drift_check`. See the model
+card's limitations.
 
 ## Protocol v2 — read this before the v1 sections below
 
@@ -81,6 +85,22 @@ regime it is asked for. Memorization on this dataset is inconclusive by the
 pre-registered rule (the copier was caught on copy rate, 100%, but its AUC was
 0.846 < 0.90, because 2,000 copies cover only 75% of 1,450 members). See
 `HANDOFF.md` §3–§5 for the full account.
+
+NIFTY 2020 under v2 (trained January–April, scored once on 11 May sessions):
+
+| | kurtosis | acf \|r\| | leverage | share neg | τ within | level spread | raw violations | bands failed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| real (eval) | 3.41 | 0.131 | −0.280 | 100% | 5.46 | 0.180 | — | |
+| block bootstrap | 15.78 | 0.423 | −0.195 | 100% | 13.70 | 0.626 | 0 of 33 | 4 |
+| GJR-GARCH | 13.34 | 0.336 | −0.005 | 54.5% | 9.47 | 0.500 | 0 of 33 | 5 |
+| **GAN (2020)** | 3.66 | 0.170 | −0.276 | 100% | 3.18 | 0.252 | 0 of 33 | **0** |
+
+It passes every band and, unlike the BankNifty model, delivers the regime it is
+asked for (stressed ÷ calm volatility 6.15 against 6.23 real). But the
+memorization test **flags** it: 6.7% of generated windows sit inside the copy
+line, against a 5% limit (membership AUC 0.44; control caught). `diagnose_2020.py`
+finds the evidence for copying weak, but the pre-registered flag stands. June
+2020 is still sealed.
 
 ## Why the data feed barely matters here
 
