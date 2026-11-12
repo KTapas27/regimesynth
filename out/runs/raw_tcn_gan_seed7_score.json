@@ -3,7 +3,7 @@
   "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
   "run": "out/runs/raw_tcn_gan_seed7.npz",
   "run_metadata": {
-    "git_commit": "855d44d6975e4232e7ae387882c7b6bade5df808",
+    "git_commit": "6db0520daa91b4aef777031d78ba9b23151a8431",
     "protocol_version": "v1",
     "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
     "architecture": "tcn_gan",
@@ -82,63 +82,54 @@
   "raw_metrics": {
     "n_paths": 390,
     "n_observations": 117000,
-    "excess_kurtosis": 0.3428845364118196,
-    "acf_abs_1": 0.021705748353936554,
-    "acf_1": -0.14621892029440586,
-    "clustering_gap": -0.029094703403105802,
-    "leverage_mean": -0.2799458376051906,
-    "leverage_sd": 0.06501730241215836,
-    "leverage_share_negative": 1.0,
-    "tau_int": 26.60535819707543,
-    "ess": 4397.610403638961
+    "excess_kurtosis": 6.737758054514968,
+    "acf_abs_1": 0.3027062259778384,
+    "acf_1": -0.030218727711528146,
+    "clustering_gap": 0.18280239772008555,
+    "leverage_mean": -0.35042023638204683,
+    "leverage_sd": 0.12805079044667422,
+    "leverage_share_negative": 0.9974358974358974,
+    "tau_int": 5.624147476473225,
+    "ess": 20803.15292040813
   },
   "generation_report": {
     "protocol_version": "v1",
     "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
     "total_generated": 390,
-    "raw_rejection_rate": 0.002564102564102564,
-    "soft_violation_rate": 0.8589743589743589,
-    "accepted_count": 389,
-    "breakdown": {
-      "kurtosis": 336,
-      "iv_range": 1
-    },
-    "breakdown_hard": {
-      "iv_range": 1
-    },
-    "breakdown_soft": {
-      "kurtosis": 336
-    },
+    "raw_rejection_rate": 0.0,
+    "soft_violation_rate": 0.0,
+    "accepted_count": 390,
+    "breakdown": {},
+    "breakdown_hard": {},
+    "breakdown_soft": {},
     "post_filter_fidelity": {
-      "n_paths": 389,
-      "n_observations": 116700,
-      "excess_kurtosis": 0.3409294304745787,
-      "acf_abs_1": 0.021490103012008203,
-      "acf_1": -0.14617490632387106,
-      "clustering_gap": -0.029380829504921997,
-      "leverage_mean": -0.2800690224153121,
-      "leverage_sd": 0.0650553496995953,
-      "leverage_share_negative": 1.0,
-      "tau_int": 26.201556228463605,
-      "ess": 4453.933918368749
+      "n_paths": 390,
+      "n_observations": 117000,
+      "excess_kurtosis": 6.737758054514968,
+      "acf_abs_1": 0.3027062259778384,
+      "acf_1": -0.030218727711528146,
+      "clustering_gap": 0.18280239772008555,
+      "leverage_mean": -0.35042023638204683,
+      "leverage_sd": 0.12805079044667422,
+      "leverage_share_negative": 0.9974358974358974,
+      "tau_int": 5.624147476473225,
+      "ess": 20803.15292040813
     }
   },
   "comparison_raw": {
     "protocol_version": "v1",
     "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
     "checks": {
-      "excess_kurtosis": false,
+      "excess_kurtosis": true,
       "acf_abs_1": false,
       "leverage_mean": true,
-      "clustering_gap": false,
+      "clustering_gap": true,
       "tau_int": false,
       "leverage_share_negative": true
     },
     "passed": false,
     "failed": [
-      "excess_kurtosis",
       "acf_abs_1",
-      "clustering_gap",
       "tau_int"
     ]
   },
@@ -146,18 +137,16 @@
     "protocol_version": "v1",
     "protocol_sha256": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
     "checks": {
-      "excess_kurtosis": false,
+      "excess_kurtosis": true,
       "acf_abs_1": false,
       "leverage_mean": true,
-      "clustering_gap": false,
+      "clustering_gap": true,
       "tau_int": false,
       "leverage_share_negative": true
     },
     "passed": false,
     "failed": [
-      "excess_kurtosis",
       "acf_abs_1",
-      "clustering_gap",
       "tau_int"
     ]
   }
