@@ -1,6 +1,7 @@
 # RegimeSynth — session handoff
 
-Context transfer for a fresh chat. Written 2026-10-12.
+Context transfer for a fresh chat. Written 2026-10-12, updated 2026-11-12
+(protocol v2, the 2020 dataset, the memorization test, demo screens 3–5).
 
 Read this before touching anything. Several decisions below were reached by
 measurement and cost real time to find; re-deriving or reversing them without
@@ -21,9 +22,10 @@ constraints that a generic time-series generator would not have.
 **Deliverables: a demo and a presentation. No written reports.** (This overrides
 the assignment PDF, which listed reports; confirmed by the user.)
 
-**Deadline: ten weeks is a ceiling, not a target.** Started mid-September 2026.
+**Deadline: ten weeks is a ceiling, not a target.** Started mid-September 2026,
+so the end is roughly late November 2026.
 
-- Code: `~/regimesynth` (git, 8 commits, 178 tests passing)
+- Code: `~/regimesynth` (git, 204 tests passing — `python3 -m unittest discover -s tests`)
 - Engine it builds on: `~/banknifty-backtest` (bootstrapped onto `sys.path` by
   `rs/__init__.py` via `RS_ENGINE_DIR`; never modified)
 - Design doc: https://claude.ai/code/artifact/fb330de5-813c-4497-9022-218719f4f86c
@@ -36,38 +38,89 @@ the assignment PDF, which listed reports; confirmed by the user.)
 
 | Part | Module | Status |
 |---|---|---|
-| Data loader (contract-wise CSV) | `rs/ctp.py` | done |
+| Data loader (contract-wise CSV) | `rs/ctp.py` | done; front-month featurisation added |
+| 2020 features, cached | `featurize_ctp.py` → `out/features_ctp/` | done (1.4 min) |
 | Features (smile fit → 4 numbers) | `rs/features.py` | done |
-| SVI slice | `rs/svi.py` | done, not yet wired into the generator |
-| Windows + regime labels | `rs/dataset.py` | done |
-| Privacy splits | `rs/splits.py` | done |
-| Axiomatic filter | `rs/axioms.py` | done |
+| SVI slice | `rs/svi.py` | done, **not wired in — cut** |
+| Windows + regime labels | `rs/dataset.py` | done; one regime rule across splits, gap splitting |
+| Axiomatic filter | `rs/axioms.py` | done; v2 hard/soft split (§3) |
 | Metrics / stylized facts | `rs/metrics.py` | done |
 | Effective sample size | `rs/ess.py` | done |
-| Baselines (bootstrap, GARCH) | `rs/baselines.py` | done |
-| **Frozen protocol v1** | `rs/protocol.py` | **frozen — see §5** |
-| TCN-GAN | `rs/train.py` | trained twice, 2 bands still failing |
-| Scoring | `score_run.py` | done |
-| Demo figures | `rs/plots.py` | 2 of 5 screens |
-| DP-SGD ablation | — | **not started** |
-| Membership inference | — | **not started** |
-| SyntheticFeed → backtester | — | **not started** (blocked, see §6) |
+| Baselines (bootstrap, GARCH) | `rs/baselines.py` | done; conditioned sampling for v2 |
+| Protocol v1 | `rs/protocol.py` | frozen, kept, results still verifiable |
+| **Protocol v2** | `rs/protocol.py` | **frozen at `f0de452`, sha256 `311361ec…`** (§5) |
+| Build + freeze v2 inputs | `build_v2.py` | done; `out/manifest_v2.json` |
+| Evaluate under v2 | `evaluate_v2.py` | done for bnf_2023; nifty_2020 waits on training |
+| Memorization test | `rs/memorization.py` | done, with positive control |
+| Sealed holdout | `seal.py` | built, hashed, **never opened** |
+| TCN-GAN | `rs/train.py` | run 2 scored under v2; **2020 run training** |
+| Demo figures | `rs/plots.py`, `make_figures.py` | all 5 screens + 3 supporting figures |
+| DP-SGD ablation | — | **cut** |
+| Ablation matrix | — | **cut** |
+| SyntheticFeed → backtester | — | **cut** (not blocked: 2020 data is fixed-contract) |
 
 ```bash
-python3 -m unittest discover -s tests   # 178 tests
-python3 run_smoke.py                     # end-to-end, no data needed
-python3 calibrate.py --cycles 6          # measure real data, set thresholds
-python3 train_run.py --epochs 50         # ~5 min/epoch CPU (~4h)
-python3 score_run.py out/runs/raw_tcn_gan_seed7.npz
+python3 -m unittest discover -s tests        # 204 tests, ~15 s
+python3 featurize_ctp.py "/Users/ktapas/Downloads/2020 jan to jun"   # once
+python3 build_v2.py                          # windows + frozen references (~7 min)
+python3 train_run.py --updates 1100 --windows out/windows_train_v2_nifty_2020.npz \
+    --out out/runs_v2/nifty_2020 --no-generate              # ~4 h CPU
+python3 evaluate_v2.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
+python3 evaluate_v2.py --dataset nifty_2020 --checkpoint out/runs_v2/nifty_2020/tcn_gan_seed7.pt --label gan_2020
+python3 make_figures.py                      # every figure, from saved results only
+python3 seal.py status                       # the June 2020 seal; `open` runs ONCE
 ```
 
-Local env: Python 3.9.7, torch 2.8.0 (CPU), numpy, scipy, arch 7.2.0,
-matplotlib, sklearn, pandas. **No GPU locally.** User has Colab Pro+;
-`colab/train_tcn_gan.ipynb` is a thin launcher — all logic stays in `rs/`.
-
----
-
 ## 3. Findings that cost real time — do not re-derive or undo
+
+**v1's long-memory metric measured how windows were stacked, not the market.**
+τ_int of |returns| was computed on all evaluation windows concatenated in date
+order. On real data alone, no model involved: 162.5 that way, 59.2 with one
+window per session, 22.0 with the order shuffled, **3.65 inside each window**.
+Synthetic data with *no memory at all* (a level per session, i.i.d. inside)
+scores **186.3** on the v1 metric. Two mechanisms: adjacent windows overlap 90%
+(stride 30, length 300), and adjacent sessions share a volatility level, which
+the frozen scope (within-session generator) excludes anyway. So GAN run 2's
+"τ_int collapse" was never a model failure, the **segment-pooling fix proposed
+for it was never needed and was not built**, and the v1 claim that "no
+resampling method can reach long memory" is withdrawn. Found by measuring before
+spending a 4-hour training run on the proposed fix. `out/measurement_artifact.json`.
+
+**Two of the six "hard" rules were calibrated habits.** `load_config()` set the
+hard IV band to BankNifty 2023–25's p1–p99 widened 1.5× = **[6.5%, 52%]**, and
+wing variance was capped at ~8× the largest value seen then. Real March 2020 IV
+was 80–105%, so the filter rejected **14.2% of genuine 2020 training windows** —
+it called the COVID crash a hallucination. That is exactly the
+novel-versus-impossible confusion the hard/soft split exists to prevent. v2
+enforces fixed bounds written into the spec (IV in [2%, 200%]; wings finite and
+positive) and keeps the calibrated bands as soft rules `iv_typical` /
+`wing_typical`. Real 2020 hard rejection: 14.2% → **0.0%**. This is the
+"carry the constraints to a second market" test from the design doc, run for
+real: it found the rules that were not laws.
+
+**v1 regime labels meant different things in train and eval.** Terciles were
+fitted separately per split, so "stressed" in evaluation was calmer than
+"normal" in training. Under training thresholds **258 of 390** evaluation
+windows change label; the 2025–26 evaluation period is 340 calm / 47 normal /
+3 stressed.
+
+**v1 conditioned generation on training windows and compared with evaluation
+windows** — a different period. v2 conditions each generated path on one
+evaluation window (regime, tau schedule, starting volatility), and baselines get
+the same three things.
+
+**A two-sided proportion band collapses at 100%.** The 2020 evaluation reference
+has leverage negative in 100% of windows; `2·√(2p(1−p)/n)` is then zero and a
+generator at 97% would fail. Laplace-smoothed. Found before any 2020 model existed.
+
+**The memorization positive control has teeth — it failed on BankNifty.** The
+copier's AUC was 0.846 < 0.90 because 2,000 copies drawn from 1,450 members
+cover only 75% of them. By the pre-registered rule the BankNifty memorization
+result is **not readable**, and it is reported that way. Also: the spec said
+later-period non-members bias the test *towards* finding memorization; measured,
+it is the opposite (members sit farther from generated output, AUC 0.35). The
+same-period 2020 design is the one that counts.
+
 
 **Overnight gaps were contaminating everything.** Windows were sliced from a
 cycle's concatenated minutes, so 99% straddled a session boundary and carried
@@ -111,66 +164,82 @@ why the user's results disagreed with Quantman.
 
 ## 4. Where the generator stands
 
-Two runs. Both fixes in run 2 came from diagnosing run 1's numbers.
+### Under protocol v2 — bnf_2023 (GAN run 2, the v1 checkpoint, rescored)
 
-| | real (eval) | bootstrap | GARCH | GAN run 1 | **GAN run 2** |
-|---|---|---|---|---|---|
-| excess kurtosis | 4.40 | 12.61 | 4.24 | 0.34 | **6.74** ✓ |
-| acf \|r\| lag 1 | 0.193 | 0.225 | 0.108 | 0.022 | 0.303 ✗ |
-| clustering gap | 0.128 | 0.175 | 0.101 | −0.029 | **0.183** ✓ |
-| leverage mean | −0.279 | −0.261 | −0.001 | −0.280 | **−0.350** ✓ |
-| share negative | 93% | 93% | 49% | 100% | 100% |
-| τ_int (long memory) | **162.5** | 10.0 | 8.3 | 26.6 | 5.6 ✗ |
-| raw rejection | — | 0.5% | 0.0% | 0.3% | **0.0%** |
+| | real (eval) | bootstrap | GARCH | **GAN run 2** |
+|---|---|---|---|---|
+| excess kurtosis | 4.40 | 20.75 ✗ | 18.72 ✗ | **6.06** ✓ |
+| acf \|r\| lag 1 | 0.193 | 0.245 | 0.199 | **0.282** ✓ |
+| clustering gap | 0.128 | 0.183 | 0.183 | **0.163** ✓ |
+| leverage mean | −0.279 | −0.277 | +0.001 ✗ | **−0.293** ✓ |
+| share negative | 93.1% | 95.6% | 47.9% ✗ | **98.7%** ✓ |
+| τ_int within a session | 3.65 | 7.58 ✗ | 7.10 | **4.10** ✓ |
+| level spread between sessions | 0.224 | 0.212 | 0.241 | **0.110 ✗** (ratio 0.49, floor 0.50) |
+| raw hard-rule violations | — | 0.5% | 0.8% | **0.0%** |
+| bands failed | | 2 | 3 | **1** |
 
-**Run 1 → run 2 fixes:**
-- Generator ended in `3.0 * tanh(...)`. Normalisation divides by the 95th
-  percentile, so that capped every tail the evaluation measures. The model was
-  *forbidden* from fat tails, not failing to learn them. Now linear.
-- Critic ended in `h.mean(dim=2)`. A time-average cannot distinguish bunched
-  volatility from spread volatility, so the generator had no signal to cluster
-  anything. Now pools mean/std/min/max.
+The GAN's one failure is real and has a second symptom: it barely responds to
+the regime it is asked for. Mean |r| calm → normal: real +23%, GAN +8%
+(`regime_response_bnf_2023.png`; only 3 stressed windows, so ignore that column).
+It reproduces the *shape* of volatility well and does not vary the *level*
+enough with its conditioning. Not fixed — reported.
 
-**Open failure, with a diagnosis:** τ_int collapsed 26.6 → 5.6 while short-range
-clustering overshot (0.303 vs 0.193). The critic's statistics pooling sees the
-whole window at once, rewarding global dispersion without caring whether
-volatility *persists*. **Proposed fix: segment-wise pooling** — split the window
-into chunks, pool each, let the critic compare across them. Long memory is
-exactly a cross-segment property. Not yet implemented.
+Untrained generator under v2 rules: **84%** raw violations (39 butterfly
+arbitrages, 3 impossible IVs) → trained **0.0%**. (v1 said 90%; the difference is
+the calibrated wing cap, now soft.)
 
-Both baselines also fail v1, for different reasons — the bootstrap overshoots
-kurtosis 2.9× (it reproduces the turbulent training period and cannot track a
-calmer evaluation period) and GARCH loses leverage entirely. That is the
-protocol working, not a reason to loosen it.
+### nifty_2020 — training in progress
+
+`out/runs_v2/nifty_2020/train.log`. 183 member windows / 61 sessions, 550 epochs
+= 1,100 updates (matching run 2), started 2026-11-12. Then:
+`evaluate_v2.py --dataset nifty_2020 …`, `make_figures.py`, and — only when the
+user decides the model is final — `seal.py open`.
+
+### History (v1)
+
+Run 1 → run 2 fixes, both found by measurement: the generator ended in
+`3.0 * tanh(...)`, capping every tail (kurtosis 0.34 vs 4.40) — now linear; the
+critic ended in `h.mean(dim=2)`, blind to clustering (acf 0.022 vs 0.193) — now
+pools mean/std/min/max. v1 scores are in `out/runs/raw_tcn_gan_seed7_score.json`.
 
 ---
 
-## 5. Protocol v1 — frozen, versioned, hashed
+## 5. Protocols — v1 kept, v2 current
 
-`rs/protocol.py`. **`PROTOCOL_VERSION = "v1"`,
-sha256 `f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b`**,
-pinned by a test. Editing the spec fails that test on purpose.
+**v2: `PROTOCOL_VERSION = "v2"`, sha256
+`311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70`, frozen at
+commit `f0de452` before the 2020 model existed.** v1 (`f70ed659…`) is kept
+byte-identical in `SPEC_V1`; both hashes are pinned by tests. Every change and
+its reason is listed in `SPEC_V2["changes_from_v1"]` — read that, it is short.
 
-**It is versioned, not immutable.** Finding a genuine bug in the protocol is not
-misconduct; silently changing it is. Bump to v2, document what changed and why,
-rerun affected experiments, keep the v1 results.
+- **Two datasets.** `bnf_2023`: v1's split unchanged, training windows
+  bit-identical to v1, eval relabelled. `nifty_2020`: train 2019-12-27..2020-04-30
+  (every 5th session held out as a same-period non-member), buffer May 1–8, eval
+  May 9–28, **sealed** May 29–Jun 25.
+- **Bands** (all must hold): kurtosis ratio [0.5, 2]; acf |r| ±0.10; clustering
+  ≥ 0.6×; leverage ±0.15; share negative ≥ 0.75 and within 2 SE (Laplace);
+  τ_int_within ratio [0.5, 2]; level_dispersion ratio [0.5, 2]; raw rejection < 5%.
+- **Honest caveat on v2:** its new metrics were defined after GAN run 2's
+  values on them were seen during the diagnosis. The derivation (order
+  invariance) does not depend on those values, but the **2020 run is the first
+  result produced under a protocol frozen before training**, and the sealed June
+  set is the only number nothing was tuned against.
+- **Memorization** (pre-registered): copy rate and membership AUC in the
+  generator's own scaled representation; flagged if copy rate > 0.05 or AUC >
+  0.60; unreadable unless a copier (members + 10% noise) is caught with copy
+  rate ≥ 0.5 **and** AUC ≥ 0.9.
+- **The seal:** `out/sealed/windows_sealed_v2_nifty_2020.npz`, SHA-256 in the
+  manifest. `seal.py open` verifies the hash, scores the final model and both
+  baselines, records commit / clean-tree / checkpoint hash / time in
+  `out/sealed/opened.json`, and refuses to run again. **It is the user's call
+  when to open it.**
 
-- **Split:** chronological by cycle, 20% eval, 1 buffer cycle discarded.
-- **Acceptance: every band must hold simultaneously.** τ_int is the
-  *discriminating* metric against the baselines, not the definition of fidelity —
-  there is a test asserting that matching τ while destroying leverage still fails.
-- **Raw before filtered, always.** Three mandatory numbers: raw rejection rate,
-  accepted count, post-filter fidelity. Reporting filtered output alone credits
-  the filter with the generator's work.
-- **Hard rules** (gate the feed): `finite`, `too_short`, `iv_range`,
-  `wing_sanity`, `lee_bound`, `butterfly`.
-- **Soft rules** (reported, never reject alone): `return_magnitude`, `kurtosis`,
-  `leverage_sign`, `leverage_magnitude`. Real sessions break these at a few
-  percent — novel is not impossible.
-- Frozen reference: `out/reference_v1.json`. Baselines: `out/baseline_protocol_v1.json`.
+Files: `out/reference_v2_{bnf_2023,nifty_2020}.json`, `out/manifest_v2.json`,
+`out/eval_v2_<dataset>.json`. v1: `out/reference_v1.json`,
+`out/baseline_protocol_v1.json`, `score_run.py` (pinned to v1).
 
-**Do not tune anything against evaluation results.** That is what the freeze exists
-to prevent.
+**Do not tune anything against evaluation results.** That is what the freeze
+exists to prevent.
 
 ---
 
@@ -194,8 +263,12 @@ Contract-wise CSVs, weeklies included, 2011+ archive available.
   (12,241 Jan → 8,263 on 19 Mar → 10,289 late Jun, which is what NIFTY did)
 - **Moneyness span 0.066 in January → 0.634 in April**, against Dhan's permanent
   0.042. Nine times wider, and widest exactly during the crisis.
-- **Not yet built into a training set.** `rs/ctp.py` loads it; the windows are
-  not made.
+- **Built (v2).** Six monthly contracts, front-month sessions only. ~370 of 374
+  minutes per session survive featurisation; ATM IV median 0.12 in January →
+  0.46 in April. March 2020 has circuit-breaker halts (a 173-minute gap inside
+  one session), so v2 splits sessions at gaps over 5 minutes and drops the
+  return across the gap. Windows: 183 train members, 45 non-members, 33 eval,
+  52 sealed.
 
 **Recommended remaining purchases (₹500 per 6 months, NIFTY):**
 
@@ -219,24 +292,19 @@ data into a chat**; analyse locally and surface aggregates only).
 
 ## 7. Open items, in order
 
-1. **Segment-wise critic pooling** to recover long memory (§4). Highest value.
-2. **Build the 2020 training set** from `rs/ctp.py` → recalibrate → **protocol
-   v2** (new data means a new frozen reference; document the bump).
-3. Wire **SVI** into the generator's output (currently the quadratic is used).
-4. **DP-SGD ablation** (needs Opacus) and the **membership-inference attack** —
-   the attack must be shown to work against the *non-private* model first, or a
-   failed attack proves nothing.
-5. **Ablation matrix**: base → +regime → +constraints → +leverage penalty → +DP.
-6. Demo screens 3–5 and the presentation.
-7. *Enhancement, gated on the floor landing:* a **second market fork** —
-   Deribit BTC/ETH options, free, no API key, and every trade already carries
-   `iv` and `index_price`. The point is not "we also ran crypto": it is that the
-   **hard constraints should transfer unchanged while the soft bands need
-   recalibration**, which demonstrates the hard/soft split instead of asserting
-   it. Pre-register that both markets get reported, pass or fail. Recommend
-   dropping signature-MMD from the enhancement tier in its favour.
-8. *Blocked on fixed-contract data:* SyntheticFeed → backtester, the wings-fork
-   test, spread sensitivity. This is Tier C and the first thing to cut.
+1. **Finish the 2020 run** (in progress), then `evaluate_v2.py --dataset
+   nifty_2020`, `make_figures.py`, commit, update the deck's results slides.
+2. **Ask the user** whether the model is final and the seal should be opened.
+   One-way door.
+3. Final presentation — the deck is updated around v2; check the user's final
+   presentation length (the proposal round was 5–7 minutes).
+
+**Cut, deliberately — say so on a slide rather than going quiet:** DP-SGD
+ablation; ablation matrix; SVI in the generator output; segment-wise critic
+pooling (unneeded, §3); the Deribit fork (the 2020 crash already did that job);
+SyntheticFeed → backtester. Note the last one is **not blocked**: the 2020 CSVs
+are one contract per file (fixed-contract data). It is cut for time only, and it
+is the most explainable demo if time ever allows.
 
 ---
 
@@ -269,6 +337,15 @@ The design doc was hardened against a hostile review. Do not reintroduce:
 - that the wings fork **will** be flagged as fragile (it is a hypothesis; a null
   result is reported as a null result)
 
+- that volatility has a **162-minute memory**, or that long memory separates the
+  GAN from the baselines (v1 artefact, §3)
+- that the generator is **not memorizing** on BankNifty (inconclusive by the
+  pre-registered rule, §3)
+- anything about **differential privacy** (not built)
+- that the generator **responds well to its conditioning** (it under-responds, §4)
+
 Effective sample size is **~1,360** (|returns|, τ_int 190 over the full Dhan
 set) — not 8,635 windows, and not 37 cycles. Quote it as an estimate under a
-stated methodology, not a count of independent examples.
+stated methodology, not a count of independent examples. Note that this figure
+is a dataset-level estimate on one continuous series (it includes genuine
+day-to-day persistence); it is not the withdrawn window-pooled metric.

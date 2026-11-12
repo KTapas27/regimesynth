@@ -8,13 +8,66 @@ calendar, cache). Nothing in that repo is copied or modified, the same
 arrangement QuantLab uses.
 
 ```bash
-python3 run_smoke.py                  # end-to-end on MockFeed, no data needed
-python3 calibrate.py --cycles 6       # measure the real market, set thresholds
-python3 -m unittest discover -s tests # 65 tests
+python3 -m unittest discover -s tests # 204 tests
+python3 build_v2.py                   # protocol v2 inputs + frozen references
+python3 evaluate_v2.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
+python3 make_figures.py               # every demo figure, from saved results
+python3 seal.py status                # the sealed June 2020 holdout
 ```
 
-Nothing here needs torch, a GPU, or a data subscription. Training will need
-torch and will run on Colab; everything up to that point runs locally.
+## Protocol v2 — read this before the v1 sections below
+
+Protocol v1 had two bugs serious enough to change its conclusions, both found
+by measurement and both fixed in v2 (`rs/protocol.py`, sha256 `311361ec…`,
+frozen at commit `f0de452`). v1 is kept byte-identical and its results stay
+verifiable.
+
+**The long-memory metric measured stacking, not markets.** v1 computed τ_int
+of |returns| over every evaluation window concatenated in date order. On real
+data alone:
+
+| same real windows, measured as | τ_int |
+| --- | --- |
+| v1: stacked in date order (adjacent windows overlap 90%) | 162.5 |
+| one window per session, date order | 59.2 |
+| same windows, shuffled | 22.0 |
+| **v2: inside each window** | **3.65** |
+
+Synthetic data with no memory at all scores 186.3 on the v1 metric and 1.0 on
+the v2 one. Every long-memory claim below this section — "neither reference can
+reach it", "the discriminating metric", the reading of the block-joins figure —
+rests on the v1 number and is withdrawn. v2 measures persistence inside a
+window (`tau_int_within`) and level spread between windows
+(`level_dispersion`) separately, both invariant to window order.
+
+**Two "hard" rules were calibrated habits.** The hard IV band was BankNifty
+2023–25's own range ([6.5%, 52%]); real March 2020 IV ran at 80–105%, so the
+filter rejected 14.2% of genuine 2020 windows. v2 hard rules use fixed bounds
+written into the spec; the calibrated bands are soft rules, reported only. Real
+2020 hard rejection: 14.2% → 0.0%.
+
+v2 also: conditions generation on evaluation windows one-to-one (v1 used
+training windows), fits regime thresholds on training sessions only (v1 fitted
+them per split, mislabelling 258 of 390 evaluation windows), gives the baselines
+the same conditioning, adds a pre-registered memorization test with a positive
+control, and adds a second dataset — NIFTY 2020, the COVID crash — with June
+sealed until the final model exists.
+
+BankNifty under v2, every candidate conditioned identically:
+
+| | kurtosis | acf \|r\| | leverage | share neg | τ within | level spread | raw violations | bands failed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| real (eval) | 4.40 | 0.193 | −0.279 | 93.1% | 3.65 | 0.224 | — | |
+| block bootstrap | 20.75 | 0.245 | −0.277 | 95.6% | 7.58 | 0.212 | 0.5% | 2 |
+| GJR-GARCH | 18.72 | 0.199 | +0.001 | 47.9% | 7.10 | 0.241 | 0.8% | 3 |
+| **GAN run 2** | 6.06 | 0.282 | −0.293 | 98.7% | 4.10 | **0.110** | **0.0%** | **1** |
+
+The generator's one failure — volatility level does not vary enough between
+sessions (ratio 0.49 against a 0.50 floor) — goes with a weak response to the
+regime it is asked for. Memorization on this dataset is inconclusive by the
+pre-registered rule (the copier was caught on copy rate, 100%, but its AUC was
+0.846 < 0.90, because 2,000 copies cover only 75% of 1,450 members). See
+`HANDOFF.md` §3–§5 for the full account.
 
 ## Why the data feed barely matters here
 
@@ -186,6 +239,8 @@ principled fix and it is a design decision, not a patch — unresolved.
 
 ### What the baselines settle before the generator exists
 
+> **Superseded by protocol v2** (top of this file): the long-memory rows below use the withdrawn v1 metric.
+
 399 real windows from 141 sessions, every metric from the same code:
 
 | | kurtosis | clustering | acf \|r\| lag 1 | leverage | right sign | memory (tau) |
@@ -223,6 +278,8 @@ while real implied volatility reacts within the same minute. That is a property
 of the model class, not a bad fit.
 
 ### The frozen protocol (v1)
+
+> **Superseded by protocol v2** (top of this file). Kept because v1 results remain valid under v1.
 
 `rs/protocol.py` declares how a generator is judged, before any generator
 exists. Version `v1`, SHA-256 `f70ed659…`, recorded with every result. Editing
@@ -304,6 +361,8 @@ property that makes the raw-before-filtered rule meaningful rather than
 ceremonial.
 
 ### What the first demo figure already shows
+
+> **Reading withdrawn under v2:** the block-joins effect is real and visible, but it is not "τ = 10 against a real 163" — that comparison used the v1 metric.
 
 `rs/plots.py` renders real sessions against each model's, four panels per row,
 indexed to 100. The block bootstrap gives itself away immediately: **flat
