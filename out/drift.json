@@ -1,0 +1,435 @@
+{
+ "psi_thresholds": {
+  "stable_below": 0.1,
+  "significant_above": 0.25,
+  "basis": "conventional model-monitoring reading, not a test"
+ },
+ "bnf_2023": {
+  "reference": "training split, 2023-01 .. 2025-05",
+  "months": {
+   "2025-07": {
+    "n_windows": 66,
+    "n_sessions": 22,
+    "psi": {
+     "vol_level": 4.375636383764381,
+     "atm_iv": 4.9610819590795945,
+     "slope": 1.8405123499586222,
+     "curvature": 0.9776560566302742
+    },
+    "psi_bins": 10,
+    "psi_max": 4.9610819590795945,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 0.0,
+     "atm_iv": 0.13636363636363635,
+     "slope": 0.0,
+     "curvature": 0.045454545454545456
+    },
+    "status": "moderate",
+    "shift_z": {
+     "vol_level": -0.7649665521364214,
+     "atm_iv": -1.03666180193997,
+     "slope": 0.16860866967432464,
+     "curvature": 0.09819205661980024
+    },
+    "regime_mix": {
+     "calm": 1.0,
+     "normal": 0.0,
+     "stressed": 0.0
+    },
+    "reference_regime_mix": {
+     "calm": 0.3275862068965517,
+     "normal": 0.34344827586206894,
+     "stressed": 0.3289655172413793
+    },
+    "soft_rule_rate": 0.0,
+    "reference_soft_rule_rate": 0.0
+   },
+   "2025-08": {
+    "n_windows": 51,
+    "n_sessions": 17,
+    "psi": {
+     "vol_level": 4.058559891380948,
+     "atm_iv": 7.4133667884836605,
+     "slope": 2.37924652811086,
+     "curvature": 2.303965727183732
+    },
+    "psi_bins": 10,
+    "psi_max": 7.4133667884836605,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 0.0,
+     "atm_iv": 0.23529411764705882,
+     "slope": 0.0,
+     "curvature": 0.0
+    },
+    "status": "moderate",
+    "shift_z": {
+     "vol_level": -0.7360772863822618,
+     "atm_iv": -1.3669854305560567,
+     "slope": 0.38132841254791644,
+     "curvature": 0.20651538145921702
+    },
+    "regime_mix": {
+     "calm": 0.9411764705882353,
+     "normal": 0.058823529411764705,
+     "stressed": 0.0
+    },
+    "reference_regime_mix": {
+     "calm": 0.3275862068965517,
+     "normal": 0.34344827586206894,
+     "stressed": 0.3289655172413793
+    },
+    "soft_rule_rate": 0.0,
+    "reference_soft_rule_rate": 0.0
+   },
+   "2025-09": {
+    "n_windows": 63,
+    "n_sessions": 21,
+    "psi": {
+     "vol_level": 3.3895257907957177,
+     "atm_iv": 7.4788086571084325,
+     "slope": 3.3047020120214534,
+     "curvature": 1.758542894438714
+    },
+    "psi_bins": 10,
+    "psi_max": 7.4788086571084325,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 0.0,
+     "atm_iv": 0.8095238095238095,
+     "slope": 0.0,
+     "curvature": 0.047619047619047616
+    },
+    "status": "significant",
+    "shift_z": {
+     "vol_level": -0.9121358971073545,
+     "atm_iv": -1.6421665102272276,
+     "slope": 0.6593438924928386,
+     "curvature": 0.39022763877820815
+    },
+    "regime_mix": {
+     "calm": 1.0,
+     "normal": 0.0,
+     "stressed": 0.0
+    },
+    "reference_regime_mix": {
+     "calm": 0.3275862068965517,
+     "normal": 0.34344827586206894,
+     "stressed": 0.3289655172413793
+    },
+    "soft_rule_rate": 0.0,
+    "reference_soft_rule_rate": 0.0
+   },
+   "2025-10": {
+    "n_windows": 49,
+    "n_sessions": 17,
+    "psi": {
+     "vol_level": 2.363683463081669,
+     "atm_iv": 6.572765875624589,
+     "slope": 1.6015076241860589,
+     "curvature": 1.7504150849744595
+    },
+    "psi_bins": 10,
+    "psi_max": 6.572765875624589,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 0.0,
+     "atm_iv": 0.6470588235294118,
+     "slope": 0.0,
+     "curvature": 0.11764705882352941
+    },
+    "status": "significant",
+    "shift_z": {
+     "vol_level": -0.3605247796511753,
+     "atm_iv": -1.5290874347800736,
+     "slope": 0.13043213243727658,
+     "curvature": 0.5022953280703568
+    },
+    "regime_mix": {
+     "calm": 0.6326530612244898,
+     "normal": 0.3673469387755102,
+     "stressed": 0.0
+    },
+    "reference_regime_mix": {
+     "calm": 0.3275862068965517,
+     "normal": 0.34344827586206894,
+     "stressed": 0.3289655172413793
+    },
+    "soft_rule_rate": 0.0,
+    "reference_soft_rule_rate": 0.0
+   },
+   "2025-11": {
+    "n_windows": 46,
+    "n_sessions": 16,
+    "psi": {
+     "vol_level": 4.036028254146849,
+     "atm_iv": 5.19338215054446,
+     "slope": 3.1445876334662373,
+     "curvature": 3.1419828150579385
+    },
+    "psi_bins": 10,
+    "psi_max": 5.19338215054446,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 0.0,
+     "atm_iv": 0.125,
+     "slope": 0.0,
+     "curvature": 0.0625
+    },
+    "status": "moderate",
+    "shift_z": {
+     "vol_level": -0.9047306610639142,
+     "atm_iv": -1.093168336089208,
+     "slope": 0.6322253895759512,
+     "curvature": 1.4140275946853753
+    },
+    "regime_mix": {
+     "calm": 0.9347826086956522,
+     "normal": 0.06521739130434782,
+     "stressed": 0.0
+    },
+    "reference_regime_mix": {
+     "calm": 0.3275862068965517,
+     "normal": 0.34344827586206894,
+     "stressed": 0.3289655172413793
+    },
+    "soft_rule_rate": 0.0,
+    "reference_soft_rule_rate": 0.0
+   },
+   "2025-12": {
+    "n_windows": 65,
+    "n_sessions": 22,
+    "psi": {
+     "vol_level": 3.9934035898393487,
+     "atm_iv": 7.476694131376095,
+     "slope": 4.294208303422973,
+     "curvature": 0.9543298189677343
+    },
+    "psi_bins": 10,
+    "psi_max": 7.476694131376095,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 0.0,
+     "atm_iv": 0.9545454545454546,
+     "slope": 0.0,
+     "curvature": 0.09090909090909091
+    },
+    "status": "significant",
+    "shift_z": {
+     "vol_level": -0.9295984989420701,
+     "atm_iv": -1.7067395606112545,
+     "slope": 1.1108743472282432,
+     "curvature": 0.25152475888893366
+    },
+    "regime_mix": {
+     "calm": 0.8615384615384616,
+     "normal": 0.13846153846153847,
+     "stressed": 0.0
+    },
+    "reference_regime_mix": {
+     "calm": 0.3275862068965517,
+     "normal": 0.34344827586206894,
+     "stressed": 0.3289655172413793
+    },
+    "soft_rule_rate": 0.0,
+    "reference_soft_rule_rate": 0.0
+   },
+   "2026-01": {
+    "n_windows": 50,
+    "n_sessions": 17,
+    "psi": {
+     "vol_level": 0.9465268454876599,
+     "atm_iv": 5.722796472195517,
+     "slope": 1.5763005918909803,
+     "curvature": 2.4487107746790553
+    },
+    "psi_bins": 10,
+    "psi_max": 5.722796472195517,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 0.0,
+     "atm_iv": 0.6470588235294118,
+     "slope": 0.0,
+     "curvature": 0.058823529411764705
+    },
+    "status": "significant",
+    "shift_z": {
+     "vol_level": -0.22514114325539086,
+     "atm_iv": -1.4791529562438086,
+     "slope": 0.015238532992312816,
+     "curvature": 0.521829617939225
+    },
+    "regime_mix": {
+     "calm": 0.66,
+     "normal": 0.28,
+     "stressed": 0.06
+    },
+    "reference_regime_mix": {
+     "calm": 0.3275862068965517,
+     "normal": 0.34344827586206894,
+     "stressed": 0.3289655172413793
+    },
+    "soft_rule_rate": 0.0,
+    "reference_soft_rule_rate": 0.0
+   }
+  }
+ },
+ "nifty_2020_retrospective": {
+  "reference": "2020-01 only (a monitor deployed before the crash)",
+  "months": {
+   "2020-02": {
+    "n_windows": 57,
+    "n_sessions": 19,
+    "psi": {
+     "vol_level": 1.6722241598589958,
+     "atm_iv": 1.8233659119293937,
+     "slope": 5.1130054462378345,
+     "curvature": 1.6648374479405756
+    },
+    "psi_bins": 5,
+    "psi_max": 5.1130054462378345,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 0.15789473684210525,
+     "atm_iv": 0.2631578947368421,
+     "slope": 0.15789473684210525,
+     "curvature": 0.05263157894736842
+    },
+    "status": "moderate",
+    "shift_z": {
+     "vol_level": 0.6140149798641198,
+     "atm_iv": 0.45862146575465323,
+     "slope": 1.2039555784159304,
+     "curvature": 0.22381830911124792
+    },
+    "regime_mix": {
+     "calm": 0.3684210526315789,
+     "normal": 0.5789473684210527,
+     "stressed": 0.05263157894736842
+    },
+    "reference_regime_mix": {
+     "calm": 0.7272727272727273,
+     "normal": 0.2727272727272727,
+     "stressed": 0.0
+    },
+    "soft_rule_rate": 0.0,
+    "reference_soft_rule_rate": 0.0
+   },
+   "2020-03": {
+    "n_windows": 48,
+    "n_sessions": 16,
+    "psi": {
+     "vol_level": 6.992341980906819,
+     "atm_iv": 6.992341980906819,
+     "slope": 5.617414899146483,
+     "curvature": 5.378036306517052
+    },
+    "psi_bins": 5,
+    "psi_max": 6.992341980906819,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 1.0,
+     "atm_iv": 1.0,
+     "slope": 0.6875,
+     "curvature": 0.4375
+    },
+    "status": "significant",
+    "shift_z": {
+     "vol_level": 13.824711196396953,
+     "atm_iv": 33.76908436366751,
+     "slope": -3.0830530990023592,
+     "curvature": -0.48272743660013595
+    },
+    "regime_mix": {
+     "calm": 0.0,
+     "normal": 0.25,
+     "stressed": 0.75
+    },
+    "reference_regime_mix": {
+     "calm": 0.7272727272727273,
+     "normal": 0.2727272727272727,
+     "stressed": 0.0
+    },
+    "soft_rule_rate": 0.5416666666666666,
+    "reference_soft_rule_rate": 0.0
+   },
+   "2020-04": {
+    "n_windows": 48,
+    "n_sessions": 16,
+    "psi": {
+     "vol_level": 6.992341980906819,
+     "atm_iv": 6.992341980906819,
+     "slope": 3.7201915713773426,
+     "curvature": 3.565004006274245
+    },
+    "psi_bins": 5,
+    "psi_max": 6.992341980906819,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 1.0,
+     "atm_iv": 1.0,
+     "slope": 0.4375,
+     "curvature": 0.5
+    },
+    "status": "significant",
+    "shift_z": {
+     "vol_level": 11.090112487275597,
+     "atm_iv": 25.943839014313,
+     "slope": -1.1357552244327436,
+     "curvature": -0.5162256749529359
+    },
+    "regime_mix": {
+     "calm": 0.0,
+     "normal": 0.25,
+     "stressed": 0.75
+    },
+    "reference_regime_mix": {
+     "calm": 0.7272727272727273,
+     "normal": 0.2727272727272727,
+     "stressed": 0.0
+    },
+    "soft_rule_rate": 0.125,
+    "reference_soft_rule_rate": 0.0
+   },
+   "2020-05": {
+    "n_windows": 33,
+    "n_sessions": 11,
+    "psi": {
+     "vol_level": 6.992341980906819,
+     "atm_iv": 6.992341980906819,
+     "slope": 2.2895674784004605,
+     "curvature": 1.9730726421503815
+    },
+    "psi_bins": 5,
+    "psi_max": 6.992341980906819,
+    "psi_status": "significant",
+    "out_of_range": {
+     "vol_level": 1.0,
+     "atm_iv": 1.0,
+     "slope": 0.0,
+     "curvature": 0.18181818181818182
+    },
+    "status": "significant",
+    "shift_z": {
+     "vol_level": 5.723360643682877,
+     "atm_iv": 18.206791963673407,
+     "slope": 0.6263615981613051,
+     "curvature": -0.4239690195862487
+    },
+    "regime_mix": {
+     "calm": 0.0,
+     "normal": 0.6363636363636364,
+     "stressed": 0.36363636363636365
+    },
+    "reference_regime_mix": {
+     "calm": 0.7272727272727273,
+     "normal": 0.2727272727272727,
+     "stressed": 0.0
+    },
+    "soft_rule_rate": 0.0,
+    "reference_soft_rule_rate": 0.0
+   }
+  }
+ }
+}

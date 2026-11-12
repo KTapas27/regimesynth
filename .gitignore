@@ -27,3 +27,4 @@ out/features_ctp/
 out/sealed/*.npz
 
 out/runs*/**/*.log
+out/*.log
