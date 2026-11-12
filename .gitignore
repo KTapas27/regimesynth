@@ -17,3 +17,11 @@ out/runs*/*.pt
 # Rendered figures are rebuildable from committed artifacts by rs/plots.py
 out/figures/
 out/runs*/*.log
+
+# Protocol v2: nested run folders, the cached 2020 features, and the sealed
+# windows. The sealed file's SHA-256 is tracked in out/manifest_v2.json, which
+# is what proves it was not altered before opening.
+out/runs*/**/*.npz
+out/runs*/**/*.pt
+out/features_ctp/
+out/sealed/*.npz

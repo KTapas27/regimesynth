@@ -1,0 +1,12 @@
+{
+  "real": {
+    "v1 protocol: windows stacked in date order": 162.50081318549854,
+    "one window per session, date order": 59.24277470141819,
+    "same windows, shuffled": 22.03769181491459,
+    "v2: measured inside each window": 3.6511236769654856
+  },
+  "no_memory_control": {
+    "v1": 186.30730074217632,
+    "v2": 1.0
+  }
+}

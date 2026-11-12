@@ -1,0 +1,38 @@
+{
+  "protocol_version": "v2",
+  "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+  "metrics": {
+    "n_paths": 33,
+    "n_observations": 9900,
+    "excess_kurtosis": 3.406870960224018,
+    "acf_abs_1": 0.13086198340768304,
+    "acf_1": 0.10684224819215908,
+    "clustering_gap": 0.08656635569821934,
+    "leverage_mean": -0.2803276341600874,
+    "leverage_sd": 0.14444992960258127,
+    "leverage_share_negative": 1.0,
+    "tau_int_within": 5.455309425960792,
+    "level_dispersion": 0.18008261300576633,
+    "tau_int_pooled_v1": 13.886892049707221,
+    "ess": 1814.745824111784,
+    "n_sessions": 11
+  },
+  "dataset": "nifty_2020",
+  "per_regime": {
+    "normal": {
+      "n_paths": 21,
+      "mean_abs_return": 0.00043631413156822705,
+      "excess_kurtosis": 4.406662940460852,
+      "leverage_mean": -0.23744795144020234,
+      "tau_int_within": 5.197370814411826
+    },
+    "stressed": {
+      "n_paths": 12,
+      "mean_abs_return": 0.00045693697495543904,
+      "excess_kurtosis": 1.7297080913960583,
+      "leverage_mean": -0.35536707891988617,
+      "tau_int_within": 5.37623431903257
+    }
+  },
+  "frozen_at": "2026-11-12T15:57:21"
+}

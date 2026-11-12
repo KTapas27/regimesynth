@@ -126,3 +126,51 @@ class TestWindowSet(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestSessionSegments(unittest.TestCase):
+    """v2 session handling: gaps inside a session, one regime rule across splits."""
+
+    @staticmethod
+    def rows(day: str, minutes, vol: float = 1e-3, seed: int = 0):
+        from datetime import datetime, timedelta
+        from rs.features import FeatureRow
+        rng = np.random.default_rng(seed)
+        base = datetime.fromisoformat(f"{day}T09:15:00")
+        return [FeatureRow(ts=base + timedelta(minutes=int(m)), spot=100.0,
+                           log_return=float(rng.normal(0, vol)), tau=0.05, atm_iv=0.2,
+                           slope=-0.3, curvature=5.0, n_strikes=10) for m in minutes]
+
+    def test_a_long_gap_splits_the_session_and_drops_its_return(self):
+        from rs.dataset import _split_at_gaps
+        rows = self.rows("2020-03-13", list(range(0, 50)) + list(range(100, 160)))
+        segs = _split_at_gaps(rows, 5)
+        self.assertEqual([len(s) for s in segs], [50, 59])
+        self.assertEqual(segs[1][0].ts.minute, (9 * 60 + 15 + 101) % 60)
+
+    def test_short_gaps_are_left_alone(self):
+        from rs.dataset import _split_at_gaps
+        rows = self.rows("2020-03-13", [0, 1, 2, 5, 6, 7])
+        self.assertEqual(len(_split_at_gaps(rows, 5)), 1)
+
+    def test_v1_behaviour_without_a_gap_rule(self):
+        from rs.dataset import _split_at_gaps
+        rows = self.rows("2020-03-13", list(range(0, 50)) + list(range(100, 160)))
+        self.assertEqual(len(_split_at_gaps(rows, None)), 1)
+
+    def test_one_regime_rule_across_splits(self):
+        """Thresholds come from training sessions only; evaluation is labelled with them."""
+        from rs.dataset import build_split_windows, sessions_from_rows
+        per_session = []
+        days = [f"2020-01-{d:02d}" for d in range(1, 29)]
+        for i, day in enumerate(days):
+            vol = 1e-3 if i < 20 else 4e-3          # evaluation period is much louder
+            per_session += sessions_from_rows("c", self.rows(day, range(0, 320), vol, i), 300)
+        splits = {"train": set(days[:20]), "eval": set(days[20:])}
+        windows, info = build_split_windows(per_session, splits, length=300, stride=30)
+        # Under training thresholds the loud evaluation period is stressed, not
+        # re-split into its own terciles.
+        ev = windows["eval"]
+        later = ev.regime[ev.session > days[21]]
+        self.assertTrue(np.all(later == STRESSED))
+        self.assertEqual(info["fit_on"], "train")

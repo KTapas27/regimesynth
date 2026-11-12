@@ -42,6 +42,25 @@ class AxiomConfig:
     iv_min: float = 0.02
     iv_max: float = 2.00
 
+    # How the two volatility-level rules are enforced.
+    #
+    #   "calibrated" (protocol v1) — iv_range uses iv_min/iv_max as loaded from
+    #       calibration, and wing_sanity caps wing variance at w_probe_max.
+    #   "physical"   (protocol v2) — iv_range uses the fixed bounds below and
+    #       wing_sanity only requires a finite, positive wing. The calibrated
+    #       bands are still checked, as the soft rules iv_typical and
+    #       wing_typical: reported, never used to reject.
+    #
+    # Why v2 changed it: calibrated on BankNifty 2023-25, the "hard" IV band was
+    # [6.5%, 52%]. Real NIFTY implied volatility in March 2020 ran at 80-105%,
+    # so the filter rejected 14.2% of genuine 2020 training windows — it called
+    # the COVID crash a hallucination. A rule calibrated on what the market did
+    # describes what is usual, not what is possible; enforcing it as hard is the
+    # novel-versus-impossible confusion the hard/soft split exists to prevent.
+    hard_bounds: str = "calibrated"
+    iv_hard_min: float = 0.02
+    iv_hard_max: float = 2.00
+
     # Largest believable one-minute move in the index, as a log return. Measured:
     # the 99th percentile of real minute moves is 0.14% and the largest seen
     # across six cycles is 1.76%, so 3% is generous without being meaningless.
@@ -185,10 +204,16 @@ def check_path(path: dict, cfg: Optional[AxiomConfig] = None) -> Verdict:
     # Volatility-level bands apply only where volatility means something. In the
     # last hours before expiry, iv = sqrt(w / tau) amplifies any residual into a
     # meaningless number, so those minutes are judged on variance alone.
+    physical = cfg.hard_bounds == "physical"
     live = tau >= cfg.min_tau_for_iv
     if np.any(live):
         iv_live = iv[live]
-        if np.any(iv_live < cfg.iv_min) or np.any(iv_live > cfg.iv_max):
+        if physical:
+            if np.any(iv_live < cfg.iv_hard_min) or np.any(iv_live > cfg.iv_hard_max):
+                failures.append("iv_range")
+            if np.any(iv_live < cfg.iv_min) or np.any(iv_live > cfg.iv_max):
+                failures.append("iv_typical")
+        elif np.any(iv_live < cfg.iv_min) or np.any(iv_live > cfg.iv_max):
             failures.append("iv_range")
 
     if np.max(np.abs(ret)) > cfg.max_abs_log_return:
@@ -203,8 +228,13 @@ def check_path(path: dict, cfg: Optional[AxiomConfig] = None) -> Verdict:
         for a_, b_, c_ in zip(iv, slope, curv)
     ])
     probe_w = probe_iv ** 2 * tau[:, None]
-    if (not np.all(np.isfinite(probe_w)) or np.any(probe_iv <= 0)
-            or np.any(probe_w > cfg.w_probe_max)):
+    broken_wing = not np.all(np.isfinite(probe_w)) or np.any(probe_iv <= 0)
+    if physical:
+        if broken_wing:
+            failures.append("wing_sanity")
+        elif np.any(probe_w > cfg.w_probe_max):
+            failures.append("wing_typical")
+    elif broken_wing or np.any(probe_w > cfg.w_probe_max):
         failures.append("wing_sanity")
 
     lee = np.array([_lee_slope(a_, b_, c_, t_, cfg.k_flat)

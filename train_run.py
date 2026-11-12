@@ -1,6 +1,9 @@
 """Run a TCN-GAN training job from the committed training split.
 
-    python3 train_run.py --epochs 50 --seed 7
+    python3 train_run.py --epochs 50 --seed 7                    # GAN run 2 (bnf_2023)
+    python3 train_run.py --updates 1100 \
+        --windows out/windows_train_v2_nifty_2020.npz \
+        --out out/runs_v2/nifty_2020 --no-generate                  # protocol v2, 2020
 
 Loads only `out/windows_train_v1.npz`. The evaluation split is never touched
 here — not for normalisation, not for early stopping, not for a progress check.
@@ -26,6 +29,11 @@ from rs.train import (TrainConfig, export_paths, generate, train,
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--epochs", type=int, default=50)
+    ap.add_argument("--updates", type=int, default=None,
+                    help="protocol v2 training budget: set epochs so the number of "
+                         "generator updates matches this (run 2 made 1,100)")
+    ap.add_argument("--no-generate", action="store_true",
+                    help="skip the v1-style export; v2 generation happens in evaluate_v2.py")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--batch-size", type=int, default=64)
     ap.add_argument("--device", default="cpu")
@@ -39,7 +47,13 @@ def main() -> None:
     print(f"train windows {len(ws)} from {len(set(ws.session.tolist()))} sessions, "
           f"length {ws.length}", flush=True)
 
-    cfg = TrainConfig(seed=args.seed, epochs=args.epochs, batch_size=args.batch_size)
+    epochs = args.epochs
+    if args.updates:
+        per_epoch = max(1, len(ws) // args.batch_size)
+        epochs = -(-args.updates // per_epoch)            # ceiling division
+        print(f"budget: {args.updates} generator updates at {per_epoch} per epoch "
+              f"-> {epochs} epochs", flush=True)
+    cfg = TrainConfig(seed=args.seed, epochs=epochs, batch_size=args.batch_size)
     if not cfg.spans_window():
         raise SystemExit("receptive field does not span the window")
     print(f"receptive field {cfg.receptive_field()} vs window {cfg.window_length}",
@@ -49,6 +63,8 @@ def main() -> None:
     result = train(ws, cfg, out_dir=Path(args.out), device=args.device, log_every=1)
     print(f"trained in {(time.time() - started) / 60:.1f} min", flush=True)
     print(f"checkpoint {result.checkpoint}", flush=True)
+    if args.no_generate:
+        return
 
     # Conditioning comes from the TRAINING split's schedules, so the evaluation
     # period's clock and starting volatility never reach the model.

@@ -204,3 +204,33 @@ class TestCohortLeverage(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestHardVersusCalibrated(unittest.TestCase):
+    """Protocol v2: a calibrated band describes the usual, not the possible."""
+
+    def crash_path(self):
+        n = 300
+        rng = np.random.default_rng(4)
+        return {"log_return": rng.standard_t(df=4, size=n) * 1e-3,
+                "atm_iv": np.full(n, 0.90),            # March 2020 territory
+                "slope": np.full(n, -0.30), "curvature": np.full(n, 3.0),
+                "tau": np.linspace(0.03, 0.02, n)}
+
+    def test_crash_volatility_is_unusual_not_impossible_under_v2(self):
+        cfg = AxiomConfig(iv_min=0.0645, iv_max=0.524, hard_bounds="physical")
+        failures = check_path(self.crash_path(), cfg).failures
+        self.assertNotIn("iv_range", failures)
+        self.assertIn("iv_typical", failures)
+
+    def test_v1_behaviour_is_reproducible(self):
+        cfg = AxiomConfig(iv_min=0.0645, iv_max=0.524, hard_bounds="calibrated")
+        failures = check_path(self.crash_path(), cfg).failures
+        self.assertIn("iv_range", failures)
+        self.assertNotIn("iv_typical", failures)
+
+    def test_physical_bounds_still_reject_nonsense(self):
+        path = self.crash_path()
+        path["atm_iv"] = np.full(300, 3.5)             # 350%: not a market
+        cfg = AxiomConfig(hard_bounds="physical")
+        self.assertIn("iv_range", check_path(path, cfg).failures)

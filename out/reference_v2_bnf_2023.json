@@ -1,0 +1,46 @@
+{
+  "protocol_version": "v2",
+  "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+  "metrics": {
+    "n_paths": 390,
+    "n_observations": 117000,
+    "excess_kurtosis": 4.4010485254042715,
+    "acf_abs_1": 0.19298691394078532,
+    "acf_1": -0.014693940143004371,
+    "clustering_gap": 0.12755554468507807,
+    "leverage_mean": -0.278684152782948,
+    "leverage_sd": 0.18957671272011814,
+    "leverage_share_negative": 0.9307692307692308,
+    "tau_int_within": 3.6511236769654856,
+    "level_dispersion": 0.2237445106583707,
+    "tau_int_pooled_v1": 162.50081318549854,
+    "ess": 32044.929274277776,
+    "n_sessions": 132
+  },
+  "dataset": "bnf_2023",
+  "per_regime": {
+    "calm": {
+      "n_paths": 340,
+      "mean_abs_return": 0.00018340487061286863,
+      "excess_kurtosis": 4.549259682626431,
+      "leverage_mean": -0.27961742629458125,
+      "tau_int_within": 3.5465382682860307
+    },
+    "normal": {
+      "n_paths": 47,
+      "mean_abs_return": 0.00022639266988073545,
+      "excess_kurtosis": 2.3408593679910057,
+      "leverage_mean": -0.2679001552005927,
+      "tau_int_within": 3.166456589011296
+    },
+    "stressed": {
+      "n_paths": 3,
+      "mean_abs_return": 0.00032775232882756024,
+      "excess_kurtosis": 0.19408403619028824,
+      "leverage_mean": -0.34186245025475565,
+      "tau_int_within": 1.0775589535472165
+    },
+    "conditioning_response": 1.787042665401076
+  },
+  "frozen_at": "2026-11-12T16:03:16"
+}

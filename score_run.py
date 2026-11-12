@@ -49,7 +49,7 @@ def main() -> None:
     ap.add_argument("--label", default=None)
     args = ap.parse_args()
 
-    reference_blob = load_reference()
+    reference_blob = load_reference("v1")
     if reference_blob is None:
         raise SystemExit("no frozen reference: run the calibration step first")
     ref = reference_blob["metrics"]
@@ -57,20 +57,20 @@ def main() -> None:
     paths, meta = load_paths(Path(args.run))
     label = args.label or meta.get("architecture", "generator")
 
-    print(f"protocol {stamp()['protocol_version']}  sha256 {protocol_hash()[:16]}")
+    print(f"protocol v1  sha256 {protocol_hash('v1')[:16]}   (v2 scoring: evaluate_v2.py)")
     if meta:
         ran_under = meta.get("protocol_sha256", "")
-        match = "matches" if ran_under == protocol_hash() else "DIFFERENT"
+        match = "matches" if ran_under == protocol_hash("v1") else "DIFFERENT"
         print(f"run recorded protocol {meta.get('protocol_version', '?')} "
               f"({ran_under[:16]}) — {match}")
         print(f"run git commit {meta.get('git_commit', '?')[:12]}  seed {meta.get('seed', '?')}")
-        if ran_under and ran_under != protocol_hash():
+        if ran_under and ran_under != protocol_hash("v1"):
             print("\nThe run was produced under a different protocol than the one "
                   "installed here.\nCompare only within a protocol version.")
 
-    cfg: AxiomConfig = load_config()
-    report = generation_report(paths, cfg)
-    raw_metrics = metric_vector(paths)
+    cfg: AxiomConfig = load_config(hard_bounds="calibrated")   # protocol v1
+    report = generation_report(paths, cfg, "v1")
+    raw_metrics = metric_vector(paths, "v1")
 
     print(f"\n--- raw output, before any filtering ({report['total_generated']} paths) ---")
     print(f"raw rejection rate (hard rules) : {100 * report['raw_rejection_rate']:.1f}%")
@@ -99,17 +99,17 @@ def main() -> None:
                           (f"{label} filtered", report["post_filter_fidelity"])):
         if not metrics:
             continue
-        verdict = compare(metrics, ref)
+        verdict = compare(metrics, ref, "v1")
         print(f"{name:<22} passed={str(verdict['passed']):<5} "
               f"failed: {verdict['failed'] or 'none'}")
 
     out = Path(args.run).with_name(Path(args.run).stem + "_score.json")
     out.write_text(json.dumps({
-        **stamp(), "run": str(args.run), "run_metadata": meta,
+        **stamp("v1"), "run": str(args.run), "run_metadata": meta,
         "reference": ref, "raw_metrics": raw_metrics,
         "generation_report": report,
-        "comparison_raw": compare(raw_metrics, ref),
-        "comparison_filtered": (compare(report["post_filter_fidelity"], ref)
+        "comparison_raw": compare(raw_metrics, ref, "v1"),
+        "comparison_filtered": (compare(report["post_filter_fidelity"], ref, "v1")
                                 if report["post_filter_fidelity"] else None),
     }, indent=2, default=float))
     print(f"\nwritten {out}")

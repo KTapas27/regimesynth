@@ -159,6 +159,36 @@ class BlockBootstrap:
                         "curvature": curv, "tau": tau})
         return out
 
+    def sample_conditioned(self, conditions: list, seed: Optional[int] = None) -> list:
+        """One path per condition, in order (protocol v2).
+
+        Each condition supplies what the generator is given and nothing more: a
+        tau schedule and a starting log volatility. The regime enters by fitting
+        a separate bootstrap per regime. The smile's starting shape is drawn from
+        a training window, as in `sample`, because the generator is not told it.
+        """
+        if not self._fitted:
+            raise RuntimeError("call fit() first")
+        rng = np.random.default_rng(self.seed if seed is None else seed)
+        out = []
+        for cond in conditions:
+            tau = np.asarray(cond["tau"], dtype=float)
+            length = tau.size
+            rows = self._joint_blocks(length - 1, rng)
+            if rows.shape[0] < length - 1:
+                rows = np.resize(rows, (length - 1, 4))
+            rows = rows[:length - 1]
+            _, slope0, curv0 = self.starts[int(rng.integers(0, len(self.starts)))]
+            log_iv0 = float(cond["log_iv0"])
+            out.append({
+                "log_return": np.concatenate([[0.0], rows[:, 0]]),
+                "atm_iv": np.exp(np.concatenate([[log_iv0], log_iv0 + np.cumsum(rows[:, 1])])),
+                "slope": np.concatenate([[slope0], slope0 + np.cumsum(rows[:, 2])]),
+                "curvature": np.concatenate([[curv0], curv0 + np.cumsum(rows[:, 3])]),
+                "tau": tau.copy(),
+            })
+        return out
+
 
 @dataclass
 class GarchComposite:
@@ -266,6 +296,49 @@ class GarchComposite:
                 "slope": np.full(length, float(slope)),
                 "curvature": np.full(length, float(curv)),
                 "tau": tau,
+            })
+        return out
+
+    def sample_conditioned(self, conditions: list, seed: Optional[int] = None) -> list:
+        """One path per condition, in order (protocol v2).
+
+        The starting volatility is honoured twice over. The variance recursion
+        starts, with no burn-in, at the realized level the condition implies
+        (inverting the fitted realized-to-implied map; if that map is unusable
+        it starts at the model's long-run level instead). And the implied-vol
+        path is anchored so its first value is exactly the condition's, moving
+        thereafter by the map's slope times the model's own volatility changes
+        — so every candidate starts at the same "here". Regime enters by
+        fitting a separate model per regime.
+        """
+        if self.result is None:
+            raise RuntimeError("call fit() first")
+        rng = np.random.default_rng(self.seed if seed is None else seed)
+        alpha, beta, _ = self.iv_map
+        per_year = np.sqrt(375 * 250)
+        out = []
+        for cond in conditions:
+            tau = np.asarray(cond["tau"], dtype=float)
+            length = tau.size
+            iv0 = float(np.exp(cond["log_iv0"]))
+            annualized0 = (iv0 - alpha) / beta if beta > 0 else float("nan")
+            if np.isfinite(annualized0) and annualized0 > 0:
+                sigma0 = annualized0 / per_year * self.scale
+                sim = self.result.model.simulate(self.result.params, length, burn=0,
+                                                 initial_value_vol=sigma0 ** 2)
+            else:                                  # map unusable: long-run start
+                sim = self.result.model.simulate(self.result.params, length)
+            ret = np.asarray(sim["data"], dtype=float) / self.scale
+            annual = np.asarray(sim["volatility"], dtype=float) / self.scale * per_year
+            iv = np.maximum(iv0 + beta * (annual - annual[0]), 1e-3)
+            slope, curv = self.shape_pairs[rng.integers(0, self.shape_pairs.shape[0])]
+            ret = ret.copy()
+            ret[0] = 0.0                           # the opening bar carries no return
+            out.append({
+                "log_return": ret, "atm_iv": iv,
+                "slope": np.full(length, float(slope)),
+                "curvature": np.full(length, float(curv)),
+                "tau": tau.copy(),
             })
         return out
 

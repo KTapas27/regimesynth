@@ -197,3 +197,32 @@ class TestComparability(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestConditionedSampling(unittest.TestCase):
+    """Protocol v2: one path per evaluation window, starting where it started."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.source = realistic_paths(n=20)
+        cls.conds = [{"tau": np.linspace(0.05, 0.04, 300), "log_iv0": np.log(v)}
+                     for v in (0.10, 0.25, 0.40)]
+
+    def test_bootstrap_starts_at_the_given_volatility_and_clock(self):
+        out = BlockBootstrap(seed=3).fit(self.source).sample_conditioned(self.conds)
+        self.assertEqual(len(out), 3)
+        for cond, path in zip(self.conds, out):
+            self.assertAlmostEqual(path["atm_iv"][0], np.exp(cond["log_iv0"]), places=12)
+            np.testing.assert_array_equal(path["tau"], cond["tau"])
+            self.assertEqual(path["log_return"].size, 300)
+            self.assertEqual(path["log_return"][0], 0.0)
+
+    @unittest.skipUnless(HAVE_ARCH, "arch not installed")
+    def test_garch_starts_at_the_given_volatility(self):
+        g = GarchComposite(seed=3).fit(self.source)
+        out = g.sample_conditioned(self.conds)
+        for cond, path in zip(self.conds, out):
+            self.assertAlmostEqual(path["atm_iv"][0], np.exp(cond["log_iv0"]), places=12)
+        for path in out:
+            self.assertEqual(path["log_return"][0], 0.0)
+            self.assertEqual(path["tau"].size, 300)

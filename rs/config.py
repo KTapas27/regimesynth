@@ -34,7 +34,7 @@ def load_calibration(path: Optional[Path] = None) -> Optional[dict]:
 
 
 def load_config(path: Optional[Path] = None, leverage_mode: str = "off",
-                headroom: float = 1.5) -> AxiomConfig:
+                headroom: float = 1.5, hard_bounds: str = "physical") -> AxiomConfig:
     """Build an AxiomConfig from a calibration file.
 
     `headroom` widens the measured extremes before they become limits. Six
@@ -43,12 +43,15 @@ def load_config(path: Optional[Path] = None, leverage_mode: str = "off",
 
     leverage_mode defaults to "off" for the reason documented on AxiomConfig:
     per-path leverage gating rejects real trading days.
+
+    `hard_bounds` is "physical" under protocol v2 (calibrated bands become soft
+    rules) and "calibrated" to reproduce protocol v1 exactly.
     """
     data = load_calibration(path)
     if data is None:
-        return AxiomConfig(leverage_mode=leverage_mode)
+        return AxiomConfig(leverage_mode=leverage_mode, hard_bounds=hard_bounds)
 
-    cfg = AxiomConfig(leverage_mode=leverage_mode)
+    cfg = AxiomConfig(leverage_mode=leverage_mode, hard_bounds=hard_bounds)
 
     k_window = data.get("k_window")
     if k_window and k_window > 0:

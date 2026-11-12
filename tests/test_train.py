@@ -23,6 +23,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import rs  # noqa: F401,E402
+from rs.protocol import PROTOCOL_VERSION  # noqa: E402
 from rs.dataset import WindowSet  # noqa: E402
 from rs.train import (  # noqa: E402
     CHANNELS, N_REGIMES, Normalizer, TrainConfig, build_conditioning,
@@ -209,7 +210,7 @@ class TestTrainingSmoke(unittest.TestCase):
         self.assertEqual(len(paths), 7)
         self.assertEqual(set(paths[0]), {"log_return", "atm_iv", "slope",
                                          "curvature", "tau"})
-        self.assertEqual(meta["protocol_version"], "v1")
+        self.assertEqual(meta["protocol_version"], PROTOCOL_VERSION)
 
     def test_exported_paths_score_under_the_protocol(self):
         """The whole point of the shape contract: the scorer must just work."""

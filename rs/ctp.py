@@ -243,3 +243,67 @@ def load_tree(root: Path, symbol: str = "NIFTY",
         if report.ok:
             by_expiry[folder.name] = snaps
     return by_expiry, reports
+
+
+# --------------------------------------------------------------------------- #
+# Front-month sessions, for training sets
+# --------------------------------------------------------------------------- #
+
+def expiry_folders(root: Path) -> dict:
+    """Every expiry folder under `root`, keyed by its YYYYMMDD name."""
+    root = Path(root)
+    return {p.name: p for p in sorted(root.rglob("*"))
+            if p.is_dir() and len(p.name) == 8 and p.name.isdigit()
+            and any(p.glob("*.csv"))}
+
+
+def monthly_expiries(names: Iterable[str]) -> list:
+    """The last expiry in each calendar month — the monthly contract.
+
+    Weekly contracts sit beside them in the same delivery. The monthly series
+    is used so that a "cycle" means what it means in the BankNifty dataset: one
+    contract from the day after the previous monthly expiry to its own.
+    """
+    by_month: dict = {}
+    for name in sorted(names):
+        by_month[name[:6]] = name            # sorted, so the last one wins
+    return [by_month[m] for m in sorted(by_month)]
+
+
+def front_month_rows(root: Path, symbol: str = "NIFTY",
+                     verbose: bool = True) -> dict:
+    """Feature rows for each monthly contract, front-month sessions only.
+
+    A session belongs to the monthly contract that expires next: from the day
+    after the previous monthly expiry up to and including its own. The first
+    contract's window opens 35 calendar days before its expiry, which covers
+    the gap from the previous month's expiry without depending on a file that
+    was not delivered.
+
+    Returns {expiry_name: (rows, ExpiryReport)}. Expiries that fail validation
+    are reported and skipped.
+    """
+    from datetime import timedelta
+    from .features import extract_features
+
+    folders = expiry_folders(root)
+    monthly = monthly_expiries(folders)
+    out: dict = {}
+    prev: Optional[date] = None
+    for name in monthly:
+        expiry = _expiry_from_name(name)
+        start = (prev + timedelta(days=1)) if prev else expiry - timedelta(days=35)
+        snaps, report = load_expiry(folders[name], symbol=symbol)
+        if verbose:
+            print(report.summary(), flush=True)
+        prev = expiry
+        if not report.ok:
+            continue
+        snaps = [s for s in snaps if start <= s.ts.date() <= expiry]
+        rows = extract_features(snaps)
+        out[name] = (rows, report)
+        if verbose:
+            days = len({r.ts.date() for r in rows})
+            print(f"    front month {start} .. {expiry}: {len(snaps):,d} minutes with a "
+                  f"forward, {len(rows):,d} with a fitted smile, {days} sessions", flush=True)
+    return out

@@ -18,15 +18,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import rs  # noqa: F401,E402
 from rs.protocol import (  # noqa: E402
-    HARD_RULES, PROTOCOL_VERSION, SOFT_RULES, SPEC, compare, generation_report,
-    metric_vector, protocol_hash, split_cycles, stamp,
+    HARD_RULES, PROTOCOL_VERSION, SOFT_RULES, SPEC, SPEC_V1, SPEC_V2, compare,
+    generation_report, level_dispersion, metric_vector, protocol_hash,
+    regime_breakdown, share_tolerance, split_cycles, split_sessions_by_date, stamp,
+    tau_int_within,
 )
+from rs.ess import integrated_autocorrelation_time  # noqa: E402
 
 # Pinned so that changing the spec without bumping the version fails loudly.
 # A genuine protocol bug is fixable: bump to v2, document it, rerun what it
 # affects, keep the v1 results. Changing it silently is the thing being blocked.
-EXPECTED_VERSION = "v1"
-EXPECTED_SHA256 = "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b"
+EXPECTED_VERSION = "v2"
+EXPECTED_SHA256 = {
+    "v1": "f70ed6596db42bd3c590e4cc2d780ae7112704a34e180f434149d6f0fd4f401b",
+    "v2": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+}
 
 
 def fake_path(length: int = 300, seed: int = 1, leverage: float = -3.0) -> dict:
@@ -38,6 +44,10 @@ def fake_path(length: int = 300, seed: int = 1, leverage: float = -3.0) -> dict:
         "slope": np.full(length, -0.35), "curvature": np.full(length, 6.0),
         "tau": np.linspace(0.04, 0.03, length),
     }
+
+
+def SPECS_ACCEPTANCE(version):
+    return (SPEC_V1 if version == "v1" else SPEC_V2)["acceptance"]
 
 
 class TestVersioning(unittest.TestCase):
@@ -56,9 +66,18 @@ class TestVersioning(unittest.TestCase):
         under their old version. What this blocks is editing the evaluation
         after seeing a result and leaving no trace.
         """
-        self.assertEqual(
-            protocol_hash(), EXPECTED_SHA256,
-            "protocol spec changed: bump PROTOCOL_VERSION and update EXPECTED_SHA256")
+        for version, expected in EXPECTED_SHA256.items():
+            self.assertEqual(
+                protocol_hash(version), expected,
+                f"protocol {version} spec changed: bump PROTOCOL_VERSION and update "
+                "EXPECTED_SHA256")
+
+    def test_v1_survives_the_bump_unchanged(self):
+        """Old results stay verifiable: v1's spec and hash must not move."""
+        self.assertEqual(SPEC_V1["version"], "v1")
+        self.assertEqual(protocol_hash("v1"), EXPECTED_SHA256["v1"])
+        self.assertIn("tau_int", SPEC_V1["acceptance"])
+        self.assertNotIn("tau_int", SPEC_V2["acceptance"])
 
     def test_hash_is_sensitive_to_the_spec(self):
         """Any change to a declared value must change the hash."""
@@ -80,10 +99,13 @@ class TestVersioning(unittest.TestCase):
         self.assertFalse(set(HARD_RULES) & set(SOFT_RULES))
 
     def test_every_acceptance_band_names_a_metric_that_exists(self):
-        metrics = metric_vector([fake_path(seed=s) for s in range(1, 6)])
-        for key in ("excess_kurtosis", "acf_abs_1", "clustering_gap",
-                    "leverage_mean", "leverage_share_negative", "tau_int"):
-            self.assertIn(key, metrics)
+        paths = [fake_path(seed=s) for s in range(1, 6)]
+        for version in ("v1", "v2"):
+            metrics = metric_vector(paths, version)
+            bands = [k for k in SPECS_ACCEPTANCE(version) if k not in
+                     ("all_must_hold", "raw_rejection_rate")]
+            for key in bands:
+                self.assertIn(key, metrics, f"{version}: band {key} has no metric")
 
 
 class TestSplit(unittest.TestCase):
@@ -112,7 +134,7 @@ class TestSplit(unittest.TestCase):
 
     def test_eval_fraction_is_respected(self):
         sp = split_cycles(self.files)
-        expected = max(1, int(round(len(self.files) * SPEC["split"]["eval_fraction"])))
+        expected = max(1, int(round(len(self.files) * SPEC_V1["split"]["eval_fraction"])))
         self.assertEqual(len(sp["eval"]), expected)
 
     def test_is_deterministic(self):
@@ -164,10 +186,17 @@ class TestCompare(unittest.TestCase):
         """One failure is enough: the protocol declares all_must_hold."""
         self.assertTrue(SPEC["acceptance"]["all_must_hold"])
         candidate = dict(self.reference)
-        candidate["tau_int"] = self.reference["tau_int"] * 0.1
+        candidate["tau_int_within"] = self.reference["tau_int_within"] * 0.1
         result = compare(candidate, self.reference)
         self.assertFalse(result["passed"])
-        self.assertIn("tau_int", result["failed"])
+        self.assertIn("tau_int_within", result["failed"])
+
+    def test_v1_compare_is_unchanged(self):
+        ref = metric_vector([fake_path(seed=s) for s in range(1, 20)], "v1")
+        self.assertTrue(compare(dict(ref), ref, "v1")["passed"])
+        candidate = dict(ref)
+        candidate["tau_int"] = ref["tau_int"] * 0.1
+        self.assertIn("tau_int", compare(candidate, ref, "v1")["failed"])
 
     def test_long_memory_is_not_the_only_criterion(self):
         """Matching tau while destroying leverage must still fail."""
@@ -186,12 +215,115 @@ class TestCompare(unittest.TestCase):
 
     def test_nan_never_passes_silently(self):
         candidate = dict(self.reference)
-        candidate["tau_int"] = float("nan")
-        self.assertIn("tau_int", compare(candidate, self.reference)["failed"])
+        candidate["tau_int_within"] = float("nan")
+        self.assertIn("tau_int_within", compare(candidate, self.reference)["failed"])
 
     def test_result_records_the_protocol_it_used(self):
         result = compare(dict(self.reference), self.reference)
         self.assertEqual(result["protocol_sha256"], protocol_hash())
+
+
+class TestV2Metrics(unittest.TestCase):
+    """The defect v2 exists to fix, reproduced on synthetic data."""
+
+    def test_overlapping_windows_inflate_the_v1_number_not_the_v2_one(self):
+        """Sessions with a level each and no memory inside. Cut into 300-step
+        windows at stride 30 and pool them in order, as v1 did, and overlap plus
+        between-session level differences manufacture "memory" out of nothing.
+        The within-path measure must not."""
+        rng = np.random.default_rng(3)
+        windows = []
+        for _ in range(40):                        # one volatility level per session,
+            level = rng.lognormal(0, 0.4)          # i.i.d. inside it: no memory at all
+            session = rng.standard_t(df=4, size=374) * 1e-3 * level
+            windows += [{"log_return": session[s:s + 300]} for s in (0, 30, 60)]
+        pooled_v1 = integrated_autocorrelation_time(
+            np.abs(np.concatenate([w["log_return"] for w in windows])))
+        within = tau_int_within(windows)
+        self.assertGreater(pooled_v1, 20.0)
+        self.assertLess(within, 2.0)
+
+    def test_within_is_invariant_to_path_order(self):
+        paths = [fake_path(seed=s) for s in range(1, 12)]
+        shuffled = [paths[i] for i in np.random.default_rng(0).permutation(len(paths))]
+        self.assertEqual(tau_int_within(paths), tau_int_within(shuffled))
+
+    def test_within_sees_real_persistence(self):
+        """It must not simply return 1: an AR(1) volatility path has memory."""
+        rng = np.random.default_rng(5)
+        paths = []
+        for _ in range(40):
+            h = np.zeros(300)
+            for t in range(1, 300):
+                h[t] = 0.97 * h[t - 1] + rng.normal(0, 0.25)
+            paths.append({"log_return": rng.normal(0, 1, 300) * np.exp(h)})
+        self.assertGreater(tau_int_within(paths), 3.0)
+
+    def test_level_dispersion(self):
+        same = [{"log_return": np.full(300, 1e-3) * (1 if i % 2 else -1)} for i in range(5)]
+        self.assertAlmostEqual(level_dispersion(same), 0.0, places=12)
+        varied = [{"log_return": np.full(300, 1e-3 * (i + 1))} for i in range(5)]
+        self.assertGreater(level_dispersion(varied), 0.3)
+
+    def test_leverage_share_is_two_sided(self):
+        ref = metric_vector([fake_path(seed=s) for s in range(1, 20)])
+        ref = dict(ref, leverage_share_negative=0.931, n_sessions=132)
+        tol = share_tolerance(0.931, 132)
+        self.assertAlmostEqual(tol, 0.065, places=3)
+        too_uniform = dict(ref, leverage_share_negative=0.997)
+        self.assertIn("leverage_share_negative", compare(too_uniform, ref)["failed"])
+        close = dict(ref, leverage_share_negative=0.95)
+        self.assertNotIn("leverage_share_negative", compare(close, ref)["failed"])
+        below_floor = dict(ref, leverage_share_negative=0.70, n_sessions=5)
+        self.assertIn("leverage_share_negative", compare(below_floor, ref)["failed"])
+
+    def test_a_reference_at_one_hundred_percent_keeps_a_usable_band(self):
+        """Unsmoothed, p = 1 gives a zero-width band; 97% would then fail."""
+        self.assertGreater(share_tolerance(1.0, 11), 0.15)
+        ref = dict(metric_vector([fake_path(seed=s) for s in range(1, 20)]),
+                   leverage_share_negative=1.0, n_sessions=11)
+        near = dict(ref, leverage_share_negative=0.97)
+        self.assertNotIn("leverage_share_negative", compare(near, ref)["failed"])
+
+    def test_raw_rejection_enters_the_verdict(self):
+        ref = metric_vector([fake_path(seed=s) for s in range(1, 20)])
+        self.assertTrue(compare(dict(ref), ref, raw_rejection_rate=0.0)["passed"])
+        result = compare(dict(ref), ref, raw_rejection_rate=0.10)
+        self.assertIn("raw_rejection_rate", result["failed"])
+
+    def test_regime_breakdown_reports_the_response(self):
+        calm = [{"log_return": np.random.default_rng(i).normal(0, 1e-4, 300),
+                 "atm_iv": np.full(300, 0.1)} for i in range(5)]
+        stressed = [{"log_return": np.random.default_rng(i).normal(0, 3e-4, 300),
+                     "atm_iv": np.full(300, 0.3)} for i in range(5, 10)]
+        out = regime_breakdown(calm + stressed, [0] * 5 + [2] * 5)
+        self.assertAlmostEqual(out["conditioning_response"], 3.0, delta=0.3)
+
+
+class TestSessionSplit(unittest.TestCase):
+    def setUp(self):
+        import datetime as dt
+        start = dt.date(2019, 12, 20)
+        self.days = [(start + dt.timedelta(days=i)).isoformat() for i in range(200)]
+        self.parts = split_sessions_by_date(self.days)
+
+    def test_ranges_follow_the_spec(self):
+        spec = SPEC_V2["datasets"]["nifty_2020"]
+        for key in ("train", "buffer", "eval", "sealed"):
+            for d in self.parts[key]:
+                self.assertTrue(spec[key]["from"] <= d <= spec[key]["to"])
+
+    def test_splits_are_disjoint_and_ordered(self):
+        p = self.parts
+        self.assertLess(max(p["train"]), min(p["buffer"]))
+        self.assertLess(max(p["buffer"]), min(p["eval"]))
+        self.assertLess(max(p["eval"]), min(p["sealed"]))
+
+    def test_members_and_nonmembers_partition_training(self):
+        p = self.parts
+        self.assertEqual(sorted(p["member"] + p["nonmember"]), p["train"])
+        self.assertFalse(set(p["member"]) & set(p["nonmember"]))
+        self.assertEqual(len(p["nonmember"]), len(p["train"]) // 5)
 
 
 class TestGenerationReport(unittest.TestCase):
