@@ -106,7 +106,10 @@ def main() -> None:
                 rows.append((key, {r: v["mean_abs_return"] for r, v in
                                    blob["candidates"][src]["per_regime"].items()
                                    if isinstance(v, dict)}))
-        made.append(plots.regime_response(rows, path=plots.FIG_DIR / f"regime_response_{dataset}.png"))
+        counts = {r: v["n_paths"] for r, v in (blob.get("reference_per_regime") or {}).items()
+                  if isinstance(v, dict)}
+        made.append(plots.regime_response(rows, counts,
+                                          path=plots.FIG_DIR / f"regime_response_{dataset}.png"))
 
         ev_file = {"bnf_2023": "windows_eval_v2_bnf_2023.npz",
                    "nifty_2020": "windows_eval_v2_nifty_2020.npz"}[dataset]
@@ -129,6 +132,9 @@ def main() -> None:
         blob = load_eval(dataset)
         if blob and blob.get("memorization"):
             m = blob["memorization"]
+            if not m["control_caught"]:
+                title += (f"\nINCONCLUSIVE by the pre-registered rule: copier AUC "
+                          f"{m['positive_control']['membership_auc']:.2f} < 0.90")
             panels.append((title, m["generator"], m["positive_control"]))
     if panels:
         made.append(plots.memorization_histograms(panels))

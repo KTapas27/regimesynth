@@ -286,12 +286,16 @@ def metric_comparison_v2(reference: dict, candidates: dict, title: str,
         y = np.arange(len(keys))[::-1]
         ax.barh(y, values, height=0.55, color=[SERIES.get(k, INK) for k in keys], zorder=3)
         ax.axvline(ref, color=SERIES["real"], linestyle="--", linewidth=1.4, zorder=4)
-        ax.text(ref, len(keys) - 0.4, f"real {ref:.3g}", color=INK, fontsize=8.5,
-                ha="center", va="bottom")
+        ax.set_ylim(-1.1, len(keys) - 0.45)
+        ax.text(ref, -0.85, f"real {ref:.3g}", color=INK, fontsize=8.5,
+                ha="center", va="center",
+                bbox={"boxstyle": "round,pad=0.2", "fc": SURFACE, "ec": "none"})
         for yi, v in zip(y, values):
             if np.isfinite(v):
                 inside = min(lo, hi) <= v <= max(lo, hi)
-                ax.text(v, yi, f" {v:.3g}" + ("" if inside else " ✕"), va="center",
+                text = f"{v:.3g}" + ("" if inside else " ✕")
+                ax.text(v, yi, f" {text}" if v >= 0 else f"{text} ", va="center",
+                        ha="left" if v >= 0 else "right",
                         fontsize=8.5, color=INK if inside else STATUS_FAIL)
         ax.set_yticks(y)
         ax.set_yticklabels([LABELS.get(k, k) for k in keys] if ax is axes[0] else [],
@@ -319,9 +323,9 @@ def violation_counter(rows: Sequence[tuple], path: Optional[Path] = None) -> Pat
     ax.barh(y, rates, height=0.55, color=[SERIES.get(r[1], INK_SOFT) for r in rows], zorder=3)
     ax.axvline(5, color=STATUS_PASS, linestyle="--", linewidth=1.2, zorder=2)
     ax.axvline(20, color=STATUS_FAIL, linestyle="--", linewidth=1.2, zorder=2)
-    top = len(rows) - 0.45
-    ax.text(5, top, " pass line 5%", color=INK_SOFT, fontsize=8.5, va="bottom")
-    ax.text(20, top, " fail line 20%", color=INK_SOFT, fontsize=8.5, va="bottom")
+    ax.set_ylim(-1.2, len(rows) - 0.5)
+    ax.text(5, -0.55, " pass line 5%", color=INK_SOFT, fontsize=8.5, va="center")
+    ax.text(20, -0.95, " fail line 20%", color=INK_SOFT, fontsize=8.5, va="center")
     for yi, (label, key, rate, breakdown) in zip(y, rows):
         why = ", ".join(f"{k} {v}" for k, v in sorted(breakdown.items(),
                                                       key=lambda kv: -kv[1])) if breakdown else ""
@@ -445,7 +449,8 @@ def impossible_smile(real: tuple, impossible: tuple, tau: float, spot: float = 1
     return _save(fig, plt, "impossible_smile.png", path)
 
 
-def regime_response(rows: Sequence[tuple], path: Optional[Path] = None) -> Path:
+def regime_response(rows: Sequence[tuple], counts: Optional[dict] = None,
+                    path: Optional[Path] = None) -> Path:
     """Does asking for a stressed market produce one?
 
     `rows` is [(series_key, {regime_name: mean_abs_return})]. Grouped by regime,
@@ -461,7 +466,11 @@ def regime_response(rows: Sequence[tuple], path: Optional[Path] = None) -> Path:
         ax.bar(x, v, width=width * 0.92, color=SERIES.get(key, INK), label=LABELS.get(key, key),
                zorder=3)
     ax.set_xticks(np.arange(len(regimes)))
-    ax.set_xticklabels([f"asked for: {r}" for r in regimes])
+    counts = counts or {}
+    ax.set_xticklabels([f"asked for: {r}" + (f"\n({counts[r]} windows)" if r in counts else "")
+                        for r in regimes])
+    top = max(1e4 * v for _, vals in rows for v in vals.values() if np.isfinite(v))
+    ax.set_ylim(0, top * 1.28)
     ax.set_ylabel("mean |1-min return| (bp)")
     ax.set_title("Conditioning: volatility delivered for each regime requested", loc="left")
     ax.legend(frameon=False, fontsize=9, ncol=len(rows), loc="upper left")

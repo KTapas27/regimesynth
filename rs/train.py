@@ -411,7 +411,7 @@ def train(ws, config: Optional[TrainConfig] = None,
         history.append(record)
         if log_every and epoch % log_every == 0:
             print(f"epoch {epoch:4d}  loss_d {record['loss_d']:+.4f}  "
-                  f"loss_g {record['loss_g']:+.4f}")
+                  f"loss_g {record['loss_g']:+.4f}", flush=True)
 
     meta = experiment_metadata(cfg, extra={
         "n_train_windows": int(n), "window_steps": int(t),
