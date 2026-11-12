@@ -8,12 +8,25 @@ calendar, cache). Nothing in that repo is copied or modified, the same
 arrangement QuantLab uses.
 
 ```bash
-python3 -m unittest discover -s tests # 204 tests
+python3 -m unittest discover -s tests # 226 tests
 python3 build_v2.py                   # protocol v2 inputs + frozen references
 python3 evaluate_v2.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
 python3 make_figures.py               # every demo figure, from saved results
 python3 seal.py status                # the sealed June 2020 holdout
 ```
+
+## Stress testing and model risk
+
+`MODEL_CARD.md` is the summary. In short: your expiry-day strangle runs on real
+and generated BankNifty expiry days through QuantLab's own executor
+(`stress_run.py`); `overfit_run.py` asks whether the chosen strike/stop setting
+is an edge or luck (Deflated Sharpe, probability of backtest overfitting);
+`ml_scores_run.py` gives the TimeGAN discriminative and predictive scores;
+`drift_run.py` watches whether the market has left the training range;
+`scenario_api.py` serves generated sessions and their risk over HTTP; and
+`export_dashboard.py` feeds the RegimeSynth Risk Desk dashboard. Generated
+returns are drift-calibrated by default (`rs/calibration.py`) because GAN run 2
+drifts with time to expiry — see the model card's limitations.
 
 ## Protocol v2 — read this before the v1 sections below
 

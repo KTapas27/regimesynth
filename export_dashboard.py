@@ -1,0 +1,128 @@
+"""Export the committed results as the dashboard's tables (CSV).
+
+    python3 export_dashboard.py      # writes out/dashboard/*.csv
+
+Every number on the RegimeSynth Risk Desk comes from one of these files, and
+every file from a committed result JSON named in its header row's source.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+
+import rs  # noqa: F401
+from rs import OUT_DIR
+from rs.config import load_config
+from rs.protocol import SPEC_V2, generation_report, share_tolerance
+from rs.train import load_paths
+
+DIR = OUT_DIR / "dashboard"
+LABELS = {"real": "History (33 real expiry days)", "generator": "Generator, drift-calibrated",
+          "generator_raw": "Generator, raw", "bootstrap": "Block bootstrap", "garch": "GJR-GARCH"}
+CAND = {"gan_run2": "Generator", "bootstrap": "Block bootstrap", "garch": "GJR-GARCH"}
+
+
+def write(name: str, rows: list) -> None:
+    path = DIR / f"{name}.csv"
+    with path.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+    print(f"{path.name}: {len(rows)} rows")
+
+
+def r(x, n=4):
+    return round(float(x), n)
+
+
+def main() -> None:
+    DIR.mkdir(parents=True, exist_ok=True)
+    stress = json.loads((OUT_DIR / "stress_bnf_2023.json").read_text())
+    order = ["real", "generator", "generator_raw", "bootstrap", "garch"]
+    write("stress_summary", [{
+        "source": k, "label": LABELS[k], "days": s["summary"]["n"],
+        "mean_pnl": r(s["summary"]["mean"], 0), "win_pct": r(100 * s["summary"]["win_rate"], 1),
+        "var95": r(s["summary"]["var95"], 0), "es95": r(s["summary"]["es95"], 0),
+        "var99": r(s["summary"]["var99"], 0), "worst": r(s["summary"]["worst"], 0),
+        "ks_p_vs_history": "" if k == "real" else r(s["ks_vs_real"]["p_value"], 4)}
+        for k in order for s in [stress["sources"][k]]])
+    write("stress_pnl", [{"source": k, "pnl": r(p, 0)} for k in order
+                         for p in stress["sources"][k]["pnl"]])
+    write("stress_regime", [{"source": k, "label": LABELS[k], "regime": g, "key": f"{k}|{g}",
+                             "days": v["n"], "mean_pnl": r(v["mean"], 0), "var95": r(v["var95"], 0),
+                             "es95": r(v["es95"], 0)}
+                            for k in order for g, v in stress["sources"][k]["by_regime"].items()])
+
+    over = json.loads((OUT_DIR / "overfit_bnf_2023.json").read_text())
+    h, g = over["history"], over["generated"]
+    write("overfit_grid", [{"cell": i, "premium": int(p), "stop_pct": int(sl),
+                            "sharpe_history": r(h["sharpes"][i]), "sharpe_generated": r(g["sharpes"][i]),
+                            "is_your_spec": int(i == over["spec_cell"]),
+                            "is_history_best": int(i == h["selected"]),
+                            "is_generated_best": int(i == g["best"])}
+                           for i, (p, sl) in enumerate(over["grid"])])
+    write("overfit_summary", [{
+        "row": "bnf_2023", "history_days": h["n_days"], "generated_days": g["n_days"],
+        "history_best": h["selected_label"], "history_best_sharpe": r(h["selected_sharpe"]),
+        "luck_level_sharpe": r(h["sr0_luck_of_25"]), "dsr": r(h["dsr"], 3),
+        "psr_vs_zero": r(h["psr_vs_zero"], 3), "pbo_history": r(h["pbo"]["pbo"], 3),
+        "pbo_splits": h["pbo"]["n_splits"], "your_spec_rank_history": h["spec_rank"],
+        "history_winner_rank_generated": g["history_winner_rank"],
+        "generated_best": g["best_label"], "pbo_generated": r(g["pbo"]["pbo"], 3)}])
+
+    ev = json.loads((OUT_DIR / "eval_v2_bnf_2023.json").read_text())
+    ref = ev["reference"]
+    acc = SPEC_V2["acceptance"]
+    tol = share_tolerance(ref["leverage_share_negative"], ref["n_sessions"])
+    bands = {"excess_kurtosis": ("Fat tails (excess kurtosis)", ref["excess_kurtosis"] * 0.5, ref["excess_kurtosis"] * 2),
+             "acf_abs_1": ("Volatility clustering (acf of |r|, lag 1)", ref["acf_abs_1"] - 0.10, ref["acf_abs_1"] + 0.10),
+             "clustering_gap": ("Clustering gap", ref["clustering_gap"] * 0.6, None),
+             "leverage_mean": ("Leverage effect (return / volatility corr.)", ref["leverage_mean"] - 0.15, ref["leverage_mean"] + 0.15),
+             "leverage_share_negative": ("Sessions with negative leverage", max(0.75, ref["leverage_share_negative"] - tol), min(1.0, ref["leverage_share_negative"] + tol)),
+             "tau_int_within": ("Persistence inside a session (minutes)", ref["tau_int_within"] * 0.5, ref["tau_int_within"] * 2),
+             "level_dispersion": ("Volatility level spread between sessions", ref["level_dispersion"] * 0.5, ref["level_dispersion"] * 2)}
+    rows = []
+    for key, (label, lo, hi) in bands.items():
+        row = {"metric": key, "label": label, "real": r(ref[key]),
+               "band_low": r(lo), "band_high": "" if hi is None else r(hi)}
+        for c in CAND:
+            row[c] = r(ev["candidates"][c]["metrics"][key])
+            row[f"{c}_pass"] = int(ev["candidates"][c]["comparison"]["checks"][key])
+        rows.append(row)
+    write("fidelity", rows)
+
+    ml = json.loads((OUT_DIR / "ml_scores_bnf_2023.json").read_text())
+    dry, _ = load_paths(OUT_DIR / "runs_dryrun" / "raw_dryrun.npz")
+    untrained = generation_report(dry, load_config(), "v2")
+    ref_pred = ml["predictive"]["real (train on real)"]["mean"]
+    srows = [{"candidate": "untrained", "label": "Untrained generator",
+              "impossible_pct": r(100 * untrained["raw_rejection_rate"], 1), "paths": untrained["total_generated"],
+              "bands_failed": "", "discriminative": "", "discriminative_sd": "", "predictive_ratio": ""}]
+    for c, label in CAND.items():
+        rep = ev["candidates"][c]["generation_report"]
+        srows.append({"candidate": c, "label": label, "impossible_pct": r(100 * rep["raw_rejection_rate"], 1),
+                      "paths": rep["total_generated"], "bands_failed": len(ev["candidates"][c]["comparison"]["failed"]),
+                      "discriminative": r(ml["discriminative"][c]["mean"], 3),
+                      "discriminative_sd": r(ml["discriminative"][c]["sd"], 3),
+                      "predictive_ratio": r(ml["predictive"][c]["mean"] / ref_pred, 3)})
+    write("scores", srows)
+
+    drift = json.loads((OUT_DIR / "drift.json").read_text())
+    drows = []
+    for key, name in (("bnf_2023", "BankNifty, against 2023-25 training"),
+                      ("nifty_2020_retrospective", "NIFTY 2020, against January only")):
+        for m, rep in drift[key]["months"].items():
+            drows.append({"panel": key, "panel_label": name, "month": m, "key": f"{key}|{m}",
+                          "sessions": rep["n_sessions"], "iv_out_of_range_pct": r(100 * rep["out_of_range"]["atm_iv"], 0),
+                          "iv_shift_sd": r(rep["shift_z"]["atm_iv"], 1),
+                          "vol_out_of_range_pct": r(100 * rep["out_of_range"]["vol_level"], 0),
+                          "psi_max": r(rep["psi_max"], 2), "status": rep["status"],
+                          "stressed_pct": r(100 * rep["regime_mix"]["stressed"], 0),
+                          "habits_broken_pct": r(100 * rep["soft_rule_rate"], 0)})
+    write("drift", drows)
+
+
+if __name__ == "__main__":
+    main()

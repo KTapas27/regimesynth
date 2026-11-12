@@ -25,7 +25,7 @@ the assignment PDF, which listed reports; confirmed by the user.)
 **Deadline: ten weeks is a ceiling, not a target.** Started mid-September 2026,
 so the end is roughly late November 2026.
 
-- Code: `~/regimesynth` (git, 204 tests passing — `python3 -m unittest discover -s tests`)
+- Code: `~/regimesynth` (git, 226 tests passing — `python3 -m unittest discover -s tests`)
 - Engine it builds on: `~/banknifty-backtest` (bootstrapped onto `sys.path` by
   `rs/__init__.py` via `RS_ENGINE_DIR`; never modified)
 - Design doc: https://claude.ai/code/artifact/fb330de5-813c-4497-9022-218719f4f86c
@@ -72,6 +72,17 @@ python3 seal.py status                       # the June 2020 seal; `open` runs O
 ```
 
 ## 3. Findings that cost real time — do not re-derive or undo
+
+**GAN run 2 drifts with time to expiry** (found 2026-11-12 while stress-testing).
+Uncorrected: −8.6e-5 per minute on windows within ~2 days of expiry (≈ −2.6% per
+300 minutes), slightly positive far from expiry; real ≈ 0 everywhere. Over
+eval windows: mean −0.637% vs real −0.006%, 73% negative vs 50%. Protocol v2
+missed it because every band demeans. `rs/calibration.py` removes the
+tau-binned mean (fitted on TRAINING conditions only) → −0.008% on eval, and is
+applied by default in the stress test and API. **Residual, not fixed: generated
+windows still trend ~1.9× as much as real (sd 0.81% vs 0.41%).** Real fix =
+retrain with a drift / cumulative-return penalty (not done; ask the user).
+
 
 **v1's long-memory metric measured how windows were stacked, not the market.**
 τ_int of |returns| was computed on all evaluation windows concatenated in date
@@ -298,6 +309,20 @@ data into a chat**; analyse locally and surface aggregates only).
    One-way door.
 3. Final presentation — the deck is updated around v2; check the user's final
    presentation length (the proposal round was 5–7 minutes).
+
+**Built 2026-11-12 (the "market scenario generator" spec, items 1–5):**
+- Strangle stress test on generated markets via QuantLab's unmodified executor
+  (`rs/scenario_feed.py`, `rs/stress.py`, `stress_run.py`): 33 real BankNifty
+  expiry days vs 660 generated per source. Results in `out/stress_bnf_2023.json`;
+  no source matches history's P&L distribution (KS p < 0.01).
+- DSR + PBO (`rs/overfit.py`, `overfit_run.py`): history's best variant DSR 0.93,
+  PBO 0.50; your spec ranks 19/25.
+- Discriminative / predictive scores (`rs/ml_scores.py`): 0.37 / 1.18× for the GAN.
+- Drift monitor (`rs/drift.py`, `drift_run.py`); model card `MODEL_CARD.md`.
+- Scenario API (`rs/scenarios.py`, `scenario_api.py`, stdlib HTTP).
+- Dashboard "RegimeSynth Risk Desk": https://claude.ai/artifact/NN9gh5WjTRk9uS9uaeQ16N
+  — fed by `export_dashboard.py` → `out/dashboard/*.csv`, uploaded as fixed files.
+  Re-export and re-upload after any rerun.
 
 **Cut, deliberately — say so on a slide rather than going quiet:** DP-SGD
 ablation; ablation matrix; SVI in the generator output; segment-wise critic
