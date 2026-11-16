@@ -2,6 +2,8 @@
 
     python3 evaluate_v2.py --dataset bnf_2023   --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
     python3 evaluate_v2.py --dataset nifty_2020 --checkpoint out/runs_v2/tcn_gan_seed7.pt --label gan_2020
+    python3 evaluate_v2.py --dataset nifty_2020 --label gan_2020_drift --tag _drift \
+        --checkpoint out/runs_drift/nifty_2020/tcn_gan_seed7.pt      # drift-penalty retrain
 
 Every candidate gets the same treatment, because a comparison is only as fair
 as its least favoured entrant:
@@ -155,6 +157,9 @@ def main() -> None:
     ap.add_argument("--dataset", choices=sorted(DATASETS), required=True)
     ap.add_argument("--checkpoint", default=None)
     ap.add_argument("--label", default="generator")
+    ap.add_argument("--tag", default="",
+                    help="result-file suffix, so scoring another model keeps the current "
+                         "results (_drift -> out/eval_v2_<dataset>_drift.json)")
     args = ap.parse_args()
 
     files = DATASETS[args.dataset]
@@ -210,7 +215,7 @@ def main() -> None:
               "checkpoint": args.checkpoint, "reference": reference,
               "reference_per_regime": ref_blob.get("per_regime"),
               "candidates": candidates, "memorization": mem}
-    path = OUT_DIR / f"eval_v2_{args.dataset}.json"
+    path = OUT_DIR / f"eval_v2_{args.dataset}{args.tag}.json"
     path.write_text(json.dumps(result, indent=2, default=float))
     print(f"\nwritten {path}")
 

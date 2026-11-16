@@ -1,6 +1,8 @@
 """Discriminative and predictive scores for every candidate on one dataset.
 
     python3 ml_scores_run.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
+    python3 ml_scores_run.py --dataset bnf_2023 --label gan_run2_drift --tag _drift \
+        --checkpoint out/runs_drift/bnf_2023/tcn_gan_seed7.pt        # after evaluate_v2 --tag _drift
 
 Discriminative: real evaluation windows against each candidate's paths generated
 on the SAME evaluation conditions (out/runs_v2/<dataset>/<name>.npz, written by
@@ -52,6 +54,7 @@ def main() -> None:
     ap.add_argument("--dataset", choices=sorted(DATASETS), required=True)
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--label", default="generator")
+    ap.add_argument("--tag", default="", help="result-file suffix, as in evaluate_v2.py")
     args = ap.parse_args()
     files = DATASETS[args.dataset]
     blob = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
@@ -88,7 +91,7 @@ def main() -> None:
         print(f"predictive      {name:<10} {np.mean(runs):.4f}  (x{np.mean(runs) / np.mean(ref):.2f} of real)",
               flush=True)
 
-    path = OUT_DIR / f"ml_scores_{args.dataset}.json"
+    path = OUT_DIR / f"ml_scores_{args.dataset}{args.tag}.json"
     path.write_text(json.dumps(out, indent=1))
     print(f"written {path}")
 

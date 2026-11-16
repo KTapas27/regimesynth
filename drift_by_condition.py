@@ -1,6 +1,8 @@
 """Where does the generated drift sit, condition by condition?
 
     python3 drift_by_condition.py        # -> out/drift_by_condition.json
+    python3 drift_by_condition.py --models drift   # the drift-penalty retrains
+                                                   # -> out/drift_by_condition_drift.json
 
 The drift calibration (rs/calibration.py) subtracts the average generated drift
 per time-to-expiry bin, averaged over the training conditions. That fixes the
@@ -25,6 +27,7 @@ Descriptive only. Nothing here changes a protocol result.
 
 from __future__ import annotations
 
+import argparse
 import json
 
 import numpy as np
@@ -115,14 +118,29 @@ def session_grid(dataset: str) -> dict:
     return out
 
 
+# The drift-penalty retrains (HANDOFF.md section 3), scored in place of the
+# current models without touching scenarios.MODELS on disk.
+RETRAINS = {ds: {"checkpoint": OUT_DIR / "runs_drift" / ds / "tcn_gan_seed7.pt",
+                 "calibration": OUT_DIR / "runs_drift" / ds / "drift_calibration.json"}
+            for ds in ("bnf_2023", "nifty_2020")}
+
+
 def main() -> None:
-    out = {"git_commit": git_commit(), "descriptive_only": True,
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--models", choices=("current", "drift"), default="current")
+    args = ap.parse_args()
+    if args.models == "drift":
+        for ds, paths in RETRAINS.items():
+            scenarios.MODELS[ds] = {**scenarios.MODELS[ds], **paths}
+    out = {"git_commit": git_commit(), "descriptive_only": True, "models_scored": args.models,
+           "checkpoints": {ds: str(m["checkpoint"]) for ds, m in scenarios.MODELS.items()},
            "sessions_per_cell": N_SESSIONS, "seed": SEED, "models": {}}
     for dataset in scenarios.MODELS:
         out["models"][dataset] = {"evaluation_windows": window_table(dataset),
                                   "api_sessions": session_grid(dataset),
                                   "training_windows_real": training_table(dataset)}
-    path = OUT_DIR / "drift_by_condition.json"
+    path = OUT_DIR / ("drift_by_condition.json" if args.models == "current"
+                      else f"drift_by_condition_{args.models}.json")
     path.write_text(json.dumps(out, indent=2))
 
     for dataset, blob in out["models"].items():
