@@ -8,7 +8,7 @@ calendar, cache). Nothing in that repo is copied or modified, the same
 arrangement QuantLab uses.
 
 ```bash
-python3 -m unittest discover -s tests # 227 tests
+python3 -m unittest discover -s tests # 237 tests
 python3 build_v2.py                   # protocol v2 inputs + frozen references
 python3 evaluate_v2.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
 python3 evaluate_v2.py --dataset nifty_2020 --checkpoint out/runs_v2/nifty_2020/tcn_gan_seed7.pt --label gan_2020

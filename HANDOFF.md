@@ -60,7 +60,7 @@ so the end is roughly late November 2026.
 | SyntheticFeed → backtester | — | **cut** (not blocked: 2020 data is fixed-contract) |
 
 ```bash
-python3 -m unittest discover -s tests        # 227 tests, ~15 s
+python3 -m unittest discover -s tests        # 237 tests, ~15 s
 python3 featurize_ctp.py "/Users/ktapas/Downloads/2020 jan to jun"   # once
 python3 build_v2.py                          # windows + frozen references (~7 min)
 python3 train_run.py --updates 1100 --windows out/windows_train_v2_nifty_2020.npz \
@@ -90,7 +90,46 @@ calibration fixes only the AVERAGE: drift also depends on regime
 averages +1.30%, a 2020 "stressed" one +3.67%. The API now returns a
 `drift_check` with every response (warns when |mean| > 0.5 × sd).
 **Colab:** `colab/train_tcn_gan.ipynb` is v1-era (loads windows_train_v1, no
-mid-run saves); `--device mps` (M1 GPU, torch 2.8 reports it) is untested.
+mid-run saves). Not needed: see the M1 GPU note below.
+
+**M1 GPU (`--device mps`), measured 2026-11-16:** 2.3 s per generator update
+against 11.8 s on CPU (5.1x; ~42 min per 1,100-update model instead of ~3.6 h).
+It first gave a WRONG gradient penalty (0.94 against CPU 0.028): on torch 2.8's
+mps backend a `Linear` with one output returns an input gradient ~4x too small
+once the batch is 16 or more, and the critic's head is exactly that layer.
+Forward values are right, so nothing looks broken. The head is now written as a
+weighted sum (same arithmetic, same parameters, old checkpoints unchanged) and a
+test fails if the bug comes back. After the fix, one training step agrees with
+CPU to 2e-5. Runs on mps are not bit-identical to CPU runs (different random
+streams), so a seed reproduces only on the same device.
+
+**Drift-penalty retrain: decided 2026-11-16, BEFORE training.**
+- *What changes:* only the drift penalty (`rs.train.drift_penalty`, weight 1)
+  plus 3,000 scenario-API conditions it also acts on (`train_run.api_conditions`:
+  full 374-min sessions, any regime, 0-30 days to expiry, evenly over the four
+  expiry bands). Same data, seed 7, 1,100 generator updates, same architecture.
+  Target zero mean per regime x expiry-band cell: real training windows agree
+  (`drift_by_condition.py`, training table: BankNifty every cell |t| < 1; 2020
+  one cell of 3 sessions at |t| > 2). The pairwise form means the generator
+  cannot meet it by shrinking volatility.
+- *Weight 1 is not tuned* on any evaluation data. If drift is not fixed, a
+  heavier weight may be tried, judged only on API-condition drift (no evaluation
+  windows), and declared as a second run.
+- *Output:* `out/runs_drift/{bnf_2023,nifty_2020}/`, on mps.
+- *Adoption rule, per dataset.* The retrained model replaces the current one
+  only if all three hold:
+  (a) its worst API cell |mean session return| / sd, **uncalibrated**, is below
+  the current model's worst cell **after** calibration (BankNifty 2.88, normal
+  expiry day; 2020 6.26, calm 25 days), from `drift_by_condition.py` (200
+  sessions per cell, seed 3);
+  (b) protocol v2 bands failed do not increase (BankNifty <= 1, 2020 = 0);
+  (c) the memorization verdict does not get worse (BankNifty inconclusive,
+  2020 flagged).
+  "Drift fixed" is claimed only if every one of the 12 API cells is <= 0.5
+  uncalibrated (the `drift_check` threshold). Otherwise the current model and
+  its calibration stay, and the retrain is reported as an ablation.
+- The June 2020 seal stays closed; it would test whichever 2020 model this rule
+  picks.
 
 
 **v1's long-memory metric measured how windows were stacked, not the market.**
@@ -325,8 +364,8 @@ data into a chat**; analyse locally and surface aggregates only).
 
 ## 7. Open items, in order
 
-1. **Ask the user** about the drift-penalty retrain (both models drift; where:
-   local CPU, M1 `mps`, or Colab) — before or instead of opening the seal.
+1. **Drift-penalty retrain: running** (user said go, 2026-11-16; on mps). Score
+   with the adoption rule in section 3, then apply it.
 2. **Ask the user** whether the model is final and the seal should be opened.
    One-way door; a retrain after opening it would be scored on a used holdout.
 3. **Data:** the pre-stated rule ("buy 2020 H2, ₹500, if the 2020 memorization

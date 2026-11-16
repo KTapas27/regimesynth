@@ -78,6 +78,16 @@ class TrainConfig:
     leverage_weight: float = 0.0
     leverage_target: Optional[float] = None
 
+    # Drift penalty (added 2026-11-16). Both trained models drift: the critic
+    # judges minute-by-minute increments, and a mean of 0.002% a minute is
+    # invisible there while it compounds to percent over a session. This term
+    # penalises the mean generated window return in each condition cell
+    # (regime x days-to-expiry band), relative to that regime's real spread, so
+    # the target is zero mean, which is what real data shows in every cell
+    # (out/drift_by_condition.json, training windows). Off by default so old
+    # checkpoints reload unchanged. See `drift_penalty`.
+    drift_weight: float = 0.0
+
     # Reproducibility
     seed: int = 7
 
@@ -294,7 +304,16 @@ def _build_modules():
                 h = block(h)
             pooled = torch.cat([h.mean(dim=2), h.std(dim=2),
                                 h.amin(dim=2), h.amax(dim=2)], dim=1)
-            return self.head(pooled).squeeze(-1)
+            # self.head(pooled), written out. On Apple's GPU backend (torch 2.8,
+            # `--device mps`) a Linear with ONE output returns a wrong input
+            # gradient, about a quarter of the true size; forward values are
+            # right, so nothing looks broken. The gradient penalty is built from
+            # exactly that input gradient, so the critic trained on a wrong
+            # penalty. The weighted sum is the same arithmetic without the
+            # one-column matrix product, and the layer's parameters, and so
+            # every checkpoint, are unchanged. Found 2026-11-16 benchmarking
+            # mps against cpu.
+            return (pooled * self.head.weight).sum(dim=1) + self.head.bias
 
     return Generator, Critic
 
@@ -307,6 +326,42 @@ def gradient_penalty(critic, real, fake, cond):
     score = critic(mixed, cond)
     grad = torch.autograd.grad(score.sum(), mixed, create_graph=True)[0]
     return ((grad.flatten(1).norm(2, dim=1) - 1) ** 2).mean()
+
+
+# Days-to-expiry band edges for the drift penalty's condition cells: expiry
+# day, 1-4 days, 4-12, 12+. The bands drift_by_condition.py reports.
+DRIFT_DTE_EDGES = (1.0, 4.0, 12.0)
+
+
+def condition_cells(tau: np.ndarray, regime: np.ndarray) -> np.ndarray:
+    """Regime x days-to-expiry band per path, from its first tau value (years)."""
+    dte = np.asarray(tau, dtype=np.float64)[:, 0] * 365.0
+    band = np.searchsorted(np.asarray(DRIFT_DTE_EDGES), dte, side="right")
+    return (np.asarray(regime, dtype=np.int64) * (len(DRIFT_DTE_EDGES) + 1) + band).astype(np.int64)
+
+
+def drift_penalty(path_return, cell, scale):
+    """How far the generated mean path return sits from zero, cell by cell.
+
+    `path_return` (B,) is each generated path's cumulative log return in real
+    units, `cell` (B,) its condition cell, `scale` (B,) the real spread of a
+    path of that regime and length. With z = path_return / scale, the value is
+    the average of z_i * z_j over pairs of DIFFERENT paths in the same cell.
+
+    Its expectation is a weighted average over cells of (cell mean / spread)^2,
+    zero exactly when every cell averages zero. Squaring a batch mean instead
+    would also count the variance of that mean, and the generator could lower
+    it by making paths less variable, i.e. by losing the volatility the
+    protocol scores. Pairing different paths removes that route: a path's own
+    noise never multiplies itself, so only moving the mean lowers the penalty.
+    A single batch can come out negative; the expectation cannot.
+    """
+    import torch
+    z = path_return / scale
+    same = (cell[:, None] == cell[None, :]) & ~torch.eye(cell.shape[0], dtype=torch.bool,
+                                                          device=cell.device)
+    same = same.to(z.dtype)
+    return (z[:, None] * z[None, :] * same).sum() / same.sum().clamp(min=1.0)
 
 
 def leverage_penalty(fake):
@@ -334,10 +389,18 @@ class TrainResult:
 
 def train(ws, config: Optional[TrainConfig] = None,
           out_dir: Optional[Path] = None, device: str = "cpu",
-          log_every: int = 10, max_batches: Optional[int] = None) -> TrainResult:
+          log_every: int = 10, max_batches: Optional[int] = None,
+          drift_conditions: Optional[dict] = None) -> TrainResult:
     """Train on a WindowSet built from the training split only.
 
     `max_batches` caps batches per epoch, for smoke tests and dry runs.
+
+    `drift_conditions` (tau (M, T'), regime (M,), log_iv0 (M,)) are extra
+    conditions on which ONLY the drift penalty acts, each update drawing a batch
+    of them: the conditions the scenario API is asked for but training data
+    barely covers (expiry day: 2 of 1,450 BankNifty training windows, none of
+    the 2020 ones). The critic never sees these paths, since there is no real
+    path to compare against; the penalty's target, a zero mean, needs none.
     """
     import torch
 
@@ -361,6 +424,28 @@ def train(ws, config: Optional[TrainConfig] = None,
     cond = build_conditioning(data["tau"], data["regime"], data["log_iv0"],
                               tau_scale, iv0_centre)
 
+    # Drift penalty scale: the real spread of a window's return, per regime, from
+    # training windows only, spread per minute so paths of another length scale
+    # by sqrt(length).
+    t_steps = data["paths"].shape[2]
+    real_sum = data["paths"][:, 0, :].astype(np.float64).sum(axis=1)
+    regime_sd = np.array([float(real_sum[data["regime"] == k].std())
+                          if (data["regime"] == k).sum() >= 2 else float(real_sum.std())
+                          for k in range(N_REGIMES)])
+    minute_sd = regime_sd / np.sqrt(t_steps)
+    cell_t = torch.from_numpy(condition_cells(data["tau"], data["regime"]))
+    scale_t = torch.from_numpy((minute_sd[data["regime"]] * np.sqrt(t_steps)).astype(np.float32))
+    ret_scale = float(norm.scale[0])
+    ret_centre = float(norm.centre[0])
+    pool = None
+    if cfg.drift_weight and drift_conditions is not None:
+        tau_x = np.asarray(drift_conditions["tau"], dtype=np.float32)
+        reg_x = np.asarray(drift_conditions["regime"], dtype=np.int64)
+        iv_x = np.asarray(drift_conditions["log_iv0"], dtype=np.float32)
+        pool = {"cond": torch.from_numpy(build_conditioning(tau_x, reg_x, iv_x, tau_scale, iv0_centre)),
+                "cell": torch.from_numpy(condition_cells(tau_x, reg_x)),
+                "scale": torch.from_numpy((minute_sd[reg_x] * np.sqrt(tau_x.shape[1])).astype(np.float32))}
+
     Generator, Critic = _build_modules()
     gen, critic = Generator(cfg).to(device), Critic(cfg).to(device)
     opt_g = torch.optim.Adam(gen.parameters(), lr=cfg.lr_g, betas=cfg.betas)
@@ -373,7 +458,7 @@ def train(ws, config: Optional[TrainConfig] = None,
 
     for epoch in range(cfg.epochs):
         order = torch.randperm(n)
-        d_losses, g_losses = [], []
+        d_losses, g_losses, drift_terms = [], [], []
         n_batches = max(1, n // cfg.batch_size)
         if max_batches:
             n_batches = min(n_batches, max_batches)
@@ -397,26 +482,49 @@ def train(ws, config: Optional[TrainConfig] = None,
 
             z = torch.randn(real.shape[0], cfg.z_dim, t, device=device)
             fake = gen(z, c)
-            loss_g = -critic(fake, c).mean()
+            loss_adv = -critic(fake, c).mean()
+            loss_g = loss_adv
             if cfg.leverage_weight and cfg.leverage_target is not None:
                 corr = leverage_penalty(fake)
                 loss_g = loss_g + cfg.leverage_weight * (corr - cfg.leverage_target) ** 2
+            if cfg.drift_weight:
+                ret = fake[:, 0, :] * ret_scale + ret_centre
+                drift = drift_penalty(ret.sum(dim=1), cell_t[idx].to(device), scale_t[idx].to(device))
+                if pool is not None:
+                    pick = torch.randint(pool["cond"].shape[0], (cfg.batch_size,))
+                    cx = pool["cond"][pick].to(device)
+                    zx = torch.randn(cx.shape[0], cfg.z_dim, cx.shape[2], device=device)
+                    rx = gen(zx, cx)[:, 0, :] * ret_scale + ret_centre
+                    drift = drift + drift_penalty(rx.sum(dim=1), pool["cell"][pick].to(device),
+                                                  pool["scale"][pick].to(device))
+                loss_g = loss_g + cfg.drift_weight * drift
+                drift_terms.append(float(drift.detach()))
             opt_g.zero_grad(set_to_none=True)
             loss_g.backward()
             opt_g.step()
-            g_losses.append(float(loss_g.detach()))
+            # The adversarial part only, so logs stay comparable with runs
+            # trained without a penalty.
+            g_losses.append(float(loss_adv.detach()))
 
         record = {"epoch": epoch, "loss_d": float(np.mean(d_losses)) if d_losses else float("nan"),
                   "loss_g": float(np.mean(g_losses)) if g_losses else float("nan")}
+        if drift_terms:
+            record["drift"] = float(np.mean(drift_terms))
         history.append(record)
         if log_every and epoch % log_every == 0:
             print(f"epoch {epoch:4d}  loss_d {record['loss_d']:+.4f}  "
-                  f"loss_g {record['loss_g']:+.4f}", flush=True)
+                  f"loss_g {record['loss_g']:+.4f}"
+                  + (f"  drift {record['drift']:+.4f}" if drift_terms else ""), flush=True)
 
     meta = experiment_metadata(cfg, extra={
         "n_train_windows": int(n), "window_steps": int(t),
         "tau_scale": tau_scale, "iv0_centre": iv0_centre,
         "normalizer": norm.to_dict(),
+        "device": str(device),
+        "drift_penalty": ({"weight": cfg.drift_weight, "target": "zero mean path return per cell",
+                           "dte_edges": list(DRIFT_DTE_EDGES), "regime_window_sd": regime_sd.tolist(),
+                           "extra_conditions": int(pool["cond"].shape[0]) if pool is not None else 0}
+                          if cfg.drift_weight else None),
     })
     ckpt = out_dir / f"tcn_gan_seed{cfg.seed}.pt"
     torch.save({"generator": gen.state_dict(), "critic": critic.state_dict(),

@@ -15,6 +15,11 @@ cycle. Two measurements, for both models:
    regime x days to expiry, opening volatility at that regime's median in the
    training windows, 200 sessions per cell.
 
+3. **Real training windows** by regime x days to expiry: what the drift penalty
+   (rs.train.drift_penalty) aims at. Its target is a zero mean in every cell;
+   this table is the evidence that real data agrees. Sessions, not windows, set
+   the standard error, since one session's overlapping windows are near-copies.
+
 Descriptive only. Nothing here changes a protocol result.
 """
 
@@ -66,6 +71,29 @@ def window_table(dataset: str) -> dict:
                                   for lo, hi in DTE_BANDS if ((dte >= lo) & (dte < hi)).any()}}
 
 
+def training_table(dataset: str) -> dict:
+    train = WindowSet.load(OUT_DIR / DATASETS[dataset]["train"])
+    ret = np.asarray(train.log_return, dtype=float)[:, 1:].sum(1)
+    regime = np.asarray(train.regime)
+    dte = np.asarray(train.tau, dtype=float)[:, 1] * 365.0
+    session = np.asarray(train.session)
+    out = {}
+    for k, name in enumerate(REGIMES):
+        row = {}
+        for lo, hi in DTE_BANDS:
+            m = (regime == k) & (dte >= lo) & (dte < hi)
+            if not m.any():
+                continue
+            n_sess = len(set(session[m].tolist()))
+            sd = float(ret[m].std())
+            row[f"{lo}-{hi}"] = {"windows": int(m.sum()), "sessions": n_sess,
+                                 "mean": float(ret[m].mean()), "sd": sd,
+                                 "t_by_session": (float(ret[m].mean() / (sd / np.sqrt(n_sess)))
+                                                  if n_sess > 1 and sd > 0 else None)}
+        out[name] = row
+    return out
+
+
 def session_grid(dataset: str) -> dict:
     train = WindowSet.load(OUT_DIR / DATASETS[dataset]["train"])
     regime = np.asarray(train.regime)
@@ -92,7 +120,8 @@ def main() -> None:
            "sessions_per_cell": N_SESSIONS, "seed": SEED, "models": {}}
     for dataset in scenarios.MODELS:
         out["models"][dataset] = {"evaluation_windows": window_table(dataset),
-                                  "api_sessions": session_grid(dataset)}
+                                  "api_sessions": session_grid(dataset),
+                                  "training_windows_real": training_table(dataset)}
     path = OUT_DIR / "drift_by_condition.json"
     path.write_text(json.dumps(out, indent=2))
 
@@ -108,6 +137,12 @@ def main() -> None:
             cells = "  ".join(f"dte {d:>2}: {100 * row[f'dte_{d}']['calibrated']['mean']:+5.2f} "
                               f"[{100 * row[f'dte_{d}']['calibrated']['sd']:.2f}]" for d in DTE)
             print(f"  {name:<9} iv0 {row['iv0']:.3f}  {cells}")
+        print(f"{dataset}: real training windows, mean window return % [sd] (t by session)")
+        for name, row in blob["training_windows_real"].items():
+            for band, c in row.items():
+                t = f"{c['t_by_session']:+.1f}" if c["t_by_session"] is not None else "n/a"
+                print(f"  {name:<9} dte {band:<6} sessions {c['sessions']:3d}  "
+                      f"{100 * c['mean']:+5.2f} [{100 * c['sd']:.2f}]  t {t}")
     print(f"\nwritten {path}")
 
 
