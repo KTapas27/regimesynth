@@ -131,6 +131,37 @@ streams), so a seed reproduces only on the same device.
 - The June 2020 seal stays closed; it would test whichever 2020 model this rule
   picks.
 
+**Outcome (scored 2026-11-24): neither retrain adopted; current models stay.**
+
+| | BankNifty current | BankNifty retrain | 2020 current | 2020 retrain |
+|---|---|---|---|---|
+| (a) worst API cell, uncorrected (current: corrected) | 2.88 | **0.29** pass | 6.26 | **1.29** pass |
+| API cells over 0.5, uncorrected | 11/12 | 0/12 | 12/12 | 4/12 |
+| (b) protocol v2 bands failed | 1 | **5** fail | 0 | **2** fail |
+| acf of abs(r), lag 1 (real 0.193 / 0.131) | 0.282 | 0.016 | 0.170 | 0.080 |
+| (c) memorization | inconclusive | inconclusive | flagged (6.7%) | flagged (10.3%) |
+| discriminative / predictive | 0.37 / 1.18x | 0.27 / 1.28x | 0.23 / 1.13x | 0.37 / 1.35x |
+
+The penalty fixes drift (BankNifty completely, uncorrected) but the generator
+loses volatility clustering: acf of |r|, clustering gap and within-window
+memory all collapse. Critic loss at the end of training was already a hint
+(2020 -7.8 vs -3.5; BankNifty -10.2 vs -7.2). The post-hoc correction makes the
+retrains WORSE on API conditions (BankNifty 0.29 → 0.81, 2020 1.29 → 3.90): it
+is fitted on training conditions, which the penalised models already match.
+Not tried: a lighter weight. Choosing one now would be tuned on the evaluation
+windows that showed the fidelity loss, so it would have to be declared post hoc.
+Files: `out/runs_drift/`, `out/*_drift.json`.
+
+**GARCH baseline is not reproducible (found 2026-11-24).** `GarchComposite`
+seeds its own draws, but `arch`'s `simulate()` uses the library's unseeded
+generator, so every evaluate_v2 run gives different GARCH paths (BankNifty
+excess kurtosis 18.72 in the committed result, 106.13 on re-run; bands failed
+3 vs 5). The bootstrap and generator reproduce exactly. Re-scoring overwrote
+`out/runs_v2/*/garch.npz` (git-ignored), so the committed GARCH rows no longer
+match the files on disk. Fix: give the distribution a seeded generator
+(`arch` 7.2: `StudentsT(seed=...)`), then re-run evaluate_v2 and ml_scores for
+both current models; only GARCH numbers change.
+
 
 **v1's long-memory metric measured how windows were stacked, not the market.**
 τ_int of |returns| was computed on all evaluation windows concatenated in date
@@ -364,8 +395,8 @@ data into a chat**; analyse locally and surface aggregates only).
 
 ## 7. Open items, in order
 
-1. **Drift-penalty retrain: running** (user said go, 2026-11-16; on mps). Score
-   with the adoption rule in section 3, then apply it.
+1. **Drift-penalty retrain: done, rejected by the rule** (section 3). Current
+   models and the correction stay. **GARCH reproducibility fix pending** (ask).
 2. **Ask the user** whether the model is final and the seal should be opened.
    One-way door; a retrain after opening it would be scored on a used holdout.
 3. **Data:** the pre-stated rule ("buy 2020 H2, ₹500, if the 2020 memorization

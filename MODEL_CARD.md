@@ -123,8 +123,18 @@ variant ranks 18th of 25.
    BankNifty it also makes generated windows trend about 1.9× as much as real
    ones (window-return spread 0.81% against 0.41%), so expect a short-volatility
    strategy to look worse on generated days than it would in a real market; for
-   NIFTY 2020 the spread matches (0.95% against 0.93%). The proper fix is a
-   drift penalty in training, not yet done.
+   NIFTY 2020 the spread matches (0.95% against 0.93%).
+   **A drift penalty in training was tried and rejected** (2026-11-16, adoption
+   rule fixed before training, HANDOFF.md section 3). It removes the drift:
+   worst API cell, uncorrected, 5.47 → 0.29 spreads for BankNifty (all 12 cells
+   within 0.5) and 17.35 → 1.29 for NIFTY 2020 (`out/drift_by_condition_drift.json`).
+   But it costs volatility clustering, the property that separates the
+   generator from the bootstrap: lag-1 autocorrelation of |returns| falls to
+   0.016 for BankNifty (real 0.193, current model 0.282) and 0.080 for NIFTY
+   2020 (real 0.131, current 0.170). Fidelity bands failed rise from 1 to 5 and
+   from 0 to 2 (`out/eval_v2_*_drift.json`), so by the rule both current models
+   and their correction stay. Drift and clustering trade off at this penalty
+   weight; a lighter weight is untested.
 3. **BankNifty model: weak response to the regime it is asked for.** (The NIFTY
    2020 model's response matches real data.) Calm → normal raises real
    volatility 23% and generated volatility 8%. The between-session level spread

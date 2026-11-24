@@ -29,8 +29,9 @@ is an edge or luck (Deflated Sharpe, probability of backtest overfitting);
 returns are drift-calibrated by default (`rs/calibration.py`) because both
 models drift (BankNifty down near expiry, NIFTY 2020 up). The calibration fixes
 the average only; `drift_by_condition.py` measures what is left per regime and
-days to expiry, and every API response carries a `drift_check`. See the model
-card's limitations.
+days to expiry, and every API response carries a `drift_check`. A drift penalty
+in training was tried and rejected by a rule fixed beforehand: it removes the
+drift but costs volatility clustering. See the model card's limitations.
 
 ## Protocol v2 — read this before the v1 sections below
 
