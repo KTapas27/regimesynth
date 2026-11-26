@@ -176,6 +176,23 @@ class TestGarchComposite(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             GarchComposite().sample(1, 10)
 
+    def test_a_seed_reproduces_and_another_differs(self):
+        """arch's simulate() ignored the seed until 2026-11-24."""
+        a = self.garch.sample(n_paths=3, length=50, seed=4)
+        b = self.garch.sample(n_paths=3, length=50, seed=4)
+        c = self.garch.sample(n_paths=3, length=50, seed=5)
+        for x, y in zip(a, b):
+            np.testing.assert_array_equal(x["log_return"], y["log_return"])
+        self.assertFalse(np.array_equal(a[0]["log_return"], c[0]["log_return"]))
+
+    def test_conditioned_sampling_reproduces_for_a_seed(self):
+        conds = [{"tau": np.linspace(0.04, 0.035, 60), "log_iv0": np.log(0.15), "regime": 0}] * 3
+        a = self.garch.sample_conditioned(conds, seed=9)
+        b = self.garch.sample_conditioned(conds, seed=9)
+        for x, y in zip(a, b):
+            np.testing.assert_array_equal(x["log_return"], y["log_return"])
+            np.testing.assert_array_equal(x["atm_iv"], y["atm_iv"])
+
 
 class TestComparability(unittest.TestCase):
     """Both baselines must be measurable by the same instruments as the generator."""

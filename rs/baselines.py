@@ -271,11 +271,25 @@ class GarchComposite:
         self.taus = [np.asarray(p["tau"], dtype=float) for p in paths]
         return self
 
+    def _draw_innovations_from(self, rng) -> None:
+        """Route the model's shocks through `rng`.
+
+        arch's simulate() draws from its distribution's own generator, which
+        fit() leaves unseeded, so until 2026-11-24 every run gave different
+        GARCH paths whatever `seed` said: BankNifty evaluation excess kurtosis
+        came out 18.7 in one run and 106 in the next. A fresh Student-t sharing
+        `rng` keeps the fitted parameters (nu included) and makes a seed
+        reproduce.
+        """
+        from arch.univariate import StudentsT
+        self.result.model.distribution = StudentsT(seed=rng)
+
     def sample(self, n_paths: int = 100, length: int = 300,
                seed: Optional[int] = None) -> list:
         if self.result is None:
             raise RuntimeError("call fit() first")
         rng = np.random.default_rng(self.seed if seed is None else seed)
+        self._draw_innovations_from(rng)
         alpha, beta, _ = self.iv_map
         out = []
         for i in range(n_paths):
@@ -314,6 +328,7 @@ class GarchComposite:
         if self.result is None:
             raise RuntimeError("call fit() first")
         rng = np.random.default_rng(self.seed if seed is None else seed)
+        self._draw_innovations_from(rng)
         alpha, beta, _ = self.iv_map
         per_year = np.sqrt(375 * 250)
         out = []
