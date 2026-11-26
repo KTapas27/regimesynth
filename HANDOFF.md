@@ -152,15 +152,22 @@ Not tried: a lighter weight. Choosing one now would be tuned on the evaluation
 windows that showed the fidelity loss, so it would have to be declared post hoc.
 Files: `out/runs_drift/`, `out/*_drift.json`.
 
-**GARCH baseline is not reproducible (found 2026-11-24).** `GarchComposite`
+**GARCH baseline was not reproducible (found 2026-11-24, FIXED 2026-11-26,
+fb671ac).** `GarchComposite`
 seeds its own draws, but `arch`'s `simulate()` uses the library's unseeded
 generator, so every evaluate_v2 run gives different GARCH paths (BankNifty
 excess kurtosis 18.72 in the committed result, 106.13 on re-run; bands failed
 3 vs 5). The bootstrap and generator reproduce exactly. Re-scoring overwrote
 `out/runs_v2/*/garch.npz` (git-ignored), so the committed GARCH rows no longer
-match the files on disk. Fix: give the distribution a seeded generator
-(`arch` 7.2: `StudentsT(seed=...)`), then re-run evaluate_v2 and ml_scores for
-both current models; only GARCH numbers change.
+match the files on disk. Fixed by giving the distribution the seeded generator
+(`GarchComposite._draw_innovations_from`, `arch` 7.2 `StudentsT(seed=...)`); a
+seed now reproduces (two tests). Re-scored evaluate_v2 + ml_scores (current and
+retrain, both datasets), stress test and overfit check: every changed number is
+a GARCH entry. New GARCH values: BankNifty kurtosis 17.76, bands failed 4 (was
+3: persistence 7.57 now fails), discriminative 0.44, stress mean -Rs 6,171,
+VaR95 Rs 21,538, ES95 Rs 29,858; NIFTY 2020 kurtosis 12.48, bands failed 5
+(unchanged). v1-era GARCH rows in README's v1 sections predate the fix and are
+kept as historical; they will not reproduce exactly.
 
 
 **v1's long-memory metric measured how windows were stacked, not the market.**
@@ -258,15 +265,15 @@ why the user's results disagreed with Quantman.
 
 | | real (eval) | bootstrap | GARCH | **GAN run 2** |
 |---|---|---|---|---|
-| excess kurtosis | 4.40 | 20.75 ✗ | 18.72 ✗ | **6.06** ✓ |
-| acf \|r\| lag 1 | 0.193 | 0.245 | 0.199 | **0.282** ✓ |
-| clustering gap | 0.128 | 0.183 | 0.183 | **0.163** ✓ |
-| leverage mean | −0.279 | −0.277 | +0.001 ✗ | **−0.293** ✓ |
-| share negative | 93.1% | 95.6% | 47.9% ✗ | **98.7%** ✓ |
-| τ_int within a session | 3.65 | 7.58 ✗ | 7.10 | **4.10** ✓ |
-| level spread between sessions | 0.224 | 0.212 | 0.241 | **0.110 ✗** (ratio 0.49, floor 0.50) |
-| raw hard-rule violations | — | 0.5% | 0.8% | **0.0%** |
-| bands failed | | 2 | 3 | **1** |
+| excess kurtosis | 4.40 | 20.75 ✗ | 17.76 ✗ | **6.06** ✓ |
+| acf \|r\| lag 1 | 0.193 | 0.245 | 0.175 | **0.282** ✓ |
+| clustering gap | 0.128 | 0.183 | 0.167 | **0.163** ✓ |
+| leverage mean | −0.279 | −0.277 | 0.000 ✗ | **−0.293** ✓ |
+| share negative | 93.1% | 95.6% | 51.3% ✗ | **98.7%** ✓ |
+| τ_int within a session | 3.65 | 7.58 ✗ | 7.57 ✗ | **4.10** ✓ |
+| level spread between sessions | 0.224 | 0.212 | 0.206 | **0.110 ✗** (ratio 0.49, floor 0.50) |
+| raw hard-rule violations | — | 0.5% | 1.0% | **0.0%** |
+| bands failed | | 2 | 4 | **1** |
 
 The GAN's one failure is real and has a second symptom: it barely responds to
 the regime it is asked for. Mean |r| calm → normal: real +23%, GAN +8%
@@ -396,7 +403,7 @@ data into a chat**; analyse locally and surface aggregates only).
 ## 7. Open items, in order
 
 1. **Drift-penalty retrain: done, rejected by the rule** (section 3). Current
-   models and the correction stay. **GARCH reproducibility fix pending** (ask).
+   models and the correction stay. GARCH reproducibility fixed and re-scored.
 2. **Ask the user** whether the model is final and the seal should be opened.
    One-way door; a retrain after opening it would be scored on a used holdout.
 3. **Data:** the pre-stated rule ("buy 2020 H2, ₹500, if the 2020 memorization

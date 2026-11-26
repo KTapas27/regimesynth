@@ -77,7 +77,7 @@ BankNifty under v2, every candidate conditioned identically:
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | real (eval) | 4.40 | 0.193 | −0.279 | 93.1% | 3.65 | 0.224 | — | |
 | block bootstrap | 20.75 | 0.245 | −0.277 | 95.6% | 7.58 | 0.212 | 0.5% | 2 |
-| GJR-GARCH | 18.72 | 0.199 | +0.001 | 47.9% | 7.10 | 0.241 | 0.8% | 3 |
+| GJR-GARCH | 17.76 | 0.175 | 0.000 | 51.3% | 7.57 | 0.206 | 1.0% | 4 |
 | **GAN run 2** | 6.06 | 0.282 | −0.293 | 98.7% | 4.10 | **0.110** | **0.0%** | **1** |
 
 The generator's one failure — volatility level does not vary enough between
@@ -93,7 +93,7 @@ NIFTY 2020 under v2 (trained January–April, scored once on 11 May sessions):
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | real (eval) | 3.41 | 0.131 | −0.280 | 100% | 5.46 | 0.180 | — | |
 | block bootstrap | 15.78 | 0.423 | −0.195 | 100% | 13.70 | 0.626 | 0 of 33 | 4 |
-| GJR-GARCH | 13.34 | 0.336 | −0.005 | 54.5% | 9.47 | 0.500 | 0 of 33 | 5 |
+| GJR-GARCH | 12.48 | 0.355 | −0.008 | 51.5% | 8.58 | 0.496 | 0 of 33 | 5 |
 | **GAN (2020)** | 3.66 | 0.170 | −0.276 | 100% | 3.18 | 0.252 | 0 of 33 | **0** |
 
 It passes every band and, unlike the BankNifty model, delivers the regime it is

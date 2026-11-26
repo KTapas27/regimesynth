@@ -2,7 +2,7 @@
   "protocol_version": "v2",
   "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
   "dataset": "bnf_2023",
-  "git_commit": "f0de45266df951c7a6b1b8473ea39d00ffd0e043",
+  "git_commit": "fb671ac44c8f6df26180e1515ca48b36c6163ea4",
   "checkpoint": "out/runs/tcn_gan_seed7.pt",
   "reference": {
     "n_paths": 390,
@@ -142,53 +142,53 @@
       "metrics": {
         "n_paths": 390,
         "n_observations": 117000,
-        "excess_kurtosis": 18.717506447078144,
-        "acf_abs_1": 0.19912540888843963,
-        "acf_1": 0.0038009630199587812,
-        "clustering_gap": 0.18263785565990637,
-        "leverage_mean": 0.001464469135949645,
-        "leverage_sd": 0.07180132735836257,
-        "leverage_share_negative": 0.4794871794871795,
-        "tau_int_within": 7.104007554797283,
-        "level_dispersion": 0.2414551897137104,
-        "tau_int_pooled_v1": 29.491386981459097,
-        "ess": 16469.577079910447
+        "excess_kurtosis": 17.756941756143036,
+        "acf_abs_1": 0.17505533816956526,
+        "acf_1": -0.00491096171507372,
+        "clustering_gap": 0.16692190340576418,
+        "leverage_mean": 0.0004390152441887799,
+        "leverage_sd": 0.06913761738075885,
+        "leverage_share_negative": 0.5128205128205128,
+        "tau_int_within": 7.567112748503236,
+        "level_dispersion": 0.2061114612854716,
+        "tau_int_pooled_v1": 15.546500076925007,
+        "ess": 15461.643547354628
       },
       "generation_report": {
         "protocol_version": "v2",
         "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
         "total_generated": 390,
-        "raw_rejection_rate": 0.007692307692307693,
-        "soft_violation_rate": 0.028205128205128206,
-        "accepted_count": 387,
+        "raw_rejection_rate": 0.010256410256410256,
+        "soft_violation_rate": 0.017948717948717947,
+        "accepted_count": 386,
         "breakdown": {
-          "kurtosis": 7,
-          "iv_typical": 5,
-          "butterfly": 2,
-          "iv_range": 1
+          "kurtosis": 5,
+          "butterfly": 4,
+          "wing_typical": 1,
+          "iv_typical": 2
         },
         "breakdown_hard": {
-          "butterfly": 2,
-          "iv_range": 1
+          "butterfly": 4
         },
         "breakdown_soft": {
-          "kurtosis": 7,
-          "iv_typical": 5
+          "kurtosis": 5,
+          "wing_typical": 1,
+          "iv_typical": 2
         },
         "post_filter_fidelity": {
-          "n_paths": 387,
-          "n_observations": 116100,
-          "excess_kurtosis": 18.789408417132783,
-          "acf_abs_1": 0.19833600607856233,
-          "acf_1": 0.00513635553920222,
-          "clustering_gap": 0.18150991724314974,
-          "leverage_mean": 0.0014645717865591345,
-          "leverage_sd": 0.07156001127367016,
-          "leverage_share_negative": 0.4780361757105943,
-          "tau_int_within": 7.049453507183786,
-          "level_dispersion": 0.24214359559110438,
-          "tau_int_pooled_v1": 30.32864161568217,
-          "ess": 16469.36175714722
+          "n_paths": 386,
+          "n_observations": 115800,
+          "excess_kurtosis": 17.926905937879962,
+          "acf_abs_1": 0.1755556633471421,
+          "acf_1": -0.005016033589968675,
+          "clustering_gap": 0.16754499357857525,
+          "leverage_mean": 0.0005202459931989938,
+          "leverage_sd": 0.06945104431835422,
+          "leverage_share_negative": 0.5129533678756477,
+          "tau_int_within": 7.611087793186634,
+          "level_dispersion": 0.20632934780950696,
+          "tau_int_pooled_v1": 15.640855746922867,
+          "ess": 15214.645152781308
         }
       },
       "comparison": {
@@ -200,7 +200,7 @@
           "leverage_mean": false,
           "clustering_gap": true,
           "leverage_share_negative": false,
-          "tau_int_within": true,
+          "tau_int_within": false,
           "level_dispersion": true,
           "raw_rejection_rate": true
         },
@@ -208,32 +208,33 @@
         "failed": [
           "excess_kurtosis",
           "leverage_mean",
-          "leverage_share_negative"
+          "leverage_share_negative",
+          "tau_int_within"
         ]
       },
       "per_regime": {
         "calm": {
           "n_paths": 340,
-          "mean_abs_return": 0.00024529295508513694,
-          "excess_kurtosis": 15.692292119765018,
-          "leverage_mean": 0.004710744785060198,
-          "tau_int_within": 6.485822077528903
+          "mean_abs_return": 0.00024431487177083443,
+          "excess_kurtosis": 14.04256054084513,
+          "leverage_mean": 0.002565529397656291,
+          "tau_int_within": 6.918836461251304
         },
         "normal": {
           "n_paths": 47,
-          "mean_abs_return": 0.00030309263317198254,
-          "excess_kurtosis": 24.60119894338678,
-          "leverage_mean": -0.024695761522806867,
-          "tau_int_within": 9.619972985099606
+          "mean_abs_return": 0.0002839083810477316,
+          "excess_kurtosis": 29.335519806319326,
+          "leverage_mean": -0.014536593750608796,
+          "tau_int_within": 11.002586097492747
         },
         "stressed": {
           "n_paths": 3,
-          "mean_abs_return": 0.0003049234053556813,
-          "excess_kurtosis": 5.8012992620855055,
-          "leverage_mean": 0.04339684255727241,
-          "tau_int_within": 13.516872442519247
+          "mean_abs_return": 0.00043565033823324235,
+          "excess_kurtosis": 6.1259554582965094,
+          "leverage_mean": -0.005948047896966993,
+          "tau_int_within": 9.08246774143411
         },
-        "conditioning_response": 1.2430989110545292
+        "conditioning_response": 1.7831511241029945
       }
     },
     "gan_run2": {

@@ -57,6 +57,47 @@ def fidelity_rows(ev: dict, cand: dict) -> list:
     return rows
 
 
+def worst_api_cell(blob: dict, kind: str) -> tuple:
+    """Largest |mean session return| / sd over the 12 regime x expiry cells."""
+    ratios = [abs(c[kind]["mean"]) / c[kind]["sd"] for row in blob["api_sessions"].values()
+              for k, c in row.items() if k.startswith("dte_")]
+    return max(ratios), sum(x > 0.5 for x in ratios)
+
+
+def retrain_rows() -> list:
+    """The drift-penalty retrain against the current models, as the adoption
+    rule fixed before training compares them (HANDOFF.md section 3)."""
+    rows = []
+    drift = {"current": json.loads((OUT_DIR / "drift_by_condition.json").read_text()),
+             "retrain": json.loads((OUT_DIR / "drift_by_condition_drift.json").read_text())}
+    for dataset, name, gans in (("bnf_2023", "BankNifty", ("gan_run2", "gan_run2_drift")),
+                                ("nifty_2020", "NIFTY 2020", ("gan_2020", "gan_2020_drift"))):
+        for model, tag, gan in (("current", "", gans[0]), ("retrain", "_drift", gans[1])):
+            ev = json.loads((OUT_DIR / f"eval_v2_{dataset}{tag}.json").read_text())
+            ml = json.loads((OUT_DIR / f"ml_scores_{dataset}{tag}.json").read_text())
+            cand, mem = ev["candidates"][gan], ev["memorization"]
+            rule, gen = mem["flag_if"], mem["generator"]
+            flagged = (gen["copy_rate"] > rule["copy_rate_above"]
+                       or gen["membership_auc"] > rule["membership_auc_above"])
+            raw, raw_over = worst_api_cell(drift[model]["models"][dataset], "raw")
+            cal, cal_over = worst_api_cell(drift[model]["models"][dataset], "calibrated")
+            ref_pred = ml["predictive"]["real (train on real)"]["mean"]
+            rows.append({"key": f"{dataset}|{model}", "dataset": name, "model": model,
+                         "label": f"{name}, {'current model' if model == 'current' else 'drift-penalty retrain'}",
+                         "worst_drift_uncorrected": r(raw, 2), "cells_over_uncorrected": raw_over,
+                         "worst_drift_corrected": r(cal, 2), "cells_over_corrected": cal_over,
+                         "bands_failed": len(cand["comparison"]["failed"]),
+                         "clustering_acf": r(cand["metrics"]["acf_abs_1"], 3),
+                         "clustering_acf_real": r(ev["reference"]["acf_abs_1"], 3),
+                         "memorization": ("inconclusive" if not mem["control_caught"]
+                                          else "flagged" if flagged else "not flagged"),
+                         "copy_rate_pct": r(100 * gen["copy_rate"], 1),
+                         "discriminative": r(ml["discriminative"][gan]["mean"], 3),
+                         "predictive_ratio": r(ml["predictive"][gan]["mean"] / ref_pred, 3),
+                         "in_use": "yes" if model == "current" else "no"})
+    return rows
+
+
 def main() -> None:
     DIR.mkdir(parents=True, exist_ok=True)
     stress = json.loads((OUT_DIR / "stress_bnf_2023.json").read_text())
@@ -148,6 +189,8 @@ def main() -> None:
         "drift_real_pct": r(100 * dc["real"]["mean_window_return"], 2),
         "drift_raw_pct": r(100 * dc["generator_raw"]["mean_window_return"], 2),
         "drift_calibrated_pct": r(100 * dc["generator_calibrated"]["mean_window_return"], 2)}])
+
+    write("retrain", retrain_rows())
 
     drift = json.loads((OUT_DIR / "drift.json").read_text())
     drows = []

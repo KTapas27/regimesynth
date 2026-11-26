@@ -62,23 +62,23 @@ for every candidate.
 
 | | Real | GAN | Bootstrap | GARCH |
 |---|---|---|---|---|
-| Excess kurtosis | 4.40 | 6.06 | 20.75 ✗ | 18.72 ✗ |
-| acf \|r\| lag 1 | 0.193 | 0.282 | 0.245 | 0.199 |
-| Leverage (return–volatility correlation) | −0.279 | −0.293 | −0.277 | +0.001 ✗ |
-| Persistence inside a session (τ, minutes) | 3.65 | 4.10 | 7.58 ✗ | 7.10 |
-| Volatility-level spread between sessions | 0.224 | 0.110 ✗ | 0.212 | 0.241 |
-| Bands failed (of 8) | — | **1** | 2 | 3 |
+| Excess kurtosis | 4.40 | 6.06 | 20.75 ✗ | 17.76 ✗ |
+| acf \|r\| lag 1 | 0.193 | 0.282 | 0.245 | 0.175 |
+| Leverage (return–volatility correlation) | −0.279 | −0.293 | −0.277 | 0.000 ✗ |
+| Persistence inside a session (τ, minutes) | 3.65 | 4.10 | 7.58 ✗ | 7.57 ✗ |
+| Volatility-level spread between sessions | 0.224 | 0.110 ✗ | 0.212 | 0.206 |
+| Bands failed (of 8) | — | **1** | 2 | 4 |
 
 **Hallucination** — share of raw output breaking a hard rule (butterfly
 arbitrage, Lee's bound, volatility outside 2–200%, broken wings): untrained
-generator 84%; trained **0 of 390**; bootstrap 0.5%; GARCH 0.8%.
+generator 84%; trained **0 of 390**; bootstrap 0.5%; GARCH 1.0%.
 
 **Learned scores** (`out/ml_scores_bnf_2023.json`, 5 seeds, split by session):
 
 | | GAN | Bootstrap | GARCH |
 |---|---|---|---|
-| Discriminative (0 = indistinguishable, 0.5 = always told apart) | 0.37 ± 0.05 | 0.14 ± 0.06 | 0.36 ± 0.08 |
-| Predictive (forecast error after training on it ÷ after training on real data) | 1.18 | 1.02 | 1.25 |
+| Discriminative (0 = indistinguishable, 0.5 = always told apart) | 0.37 ± 0.05 | 0.14 ± 0.06 | 0.44 ± 0.04 |
+| Predictive (forecast error after training on it ÷ after training on real data) | 1.18 | 1.02 | 1.24 |
 
 **Memorization** — inconclusive by the pre-registered rule: the positive
 control (a generator that copies training data) was caught on copy rate (100%)
@@ -94,7 +94,7 @@ generated days:
 | History | +₹1,207 | 48% | ₹6,211 | ₹8,875 | — |
 | GAN, drift-calibrated | +₹8 | 30% | ₹3,872 | ₹5,570 | no (KS p 0.005) |
 | Bootstrap | +₹3,476 | 73% | ₹4,037 | ₹6,610 | no (p 0.009) |
-| GARCH | −₹7,193 | 14% | ₹24,180 | ₹33,266 | no (p < 0.001) |
+| GARCH | −₹6,171 | 14% | ₹21,538 | ₹29,858 | no (p < 0.001) |
 
 **Backtest overfitting** (`out/overfit_bnf_2023.json`) — over 25 variants of
 premium target and stop-loss: history's best (premium 200, stop 60%) survives
@@ -204,12 +204,12 @@ for every candidate.
 
 | | Real | GAN | Bootstrap | GARCH |
 |---|---|---|---|---|
-| Excess kurtosis | 3.41 | 3.66 | 15.78 ✗ | 13.34 ✗ |
-| acf \|r\| lag 1 | 0.131 | 0.170 | 0.423 ✗ | 0.336 ✗ |
-| Leverage (return–volatility correlation) | −0.280 | −0.276 | −0.195 | −0.005 ✗ |
-| Sessions with negative leverage | 100% | 100% | 100% | 54.5% ✗ |
-| Persistence inside a session (τ, minutes) | 5.46 | 3.18 | 13.70 ✗ | 9.47 |
-| Volatility-level spread between sessions | 0.180 | 0.252 | 0.626 ✗ | 0.500 ✗ |
+| Excess kurtosis | 3.41 | 3.66 | 15.78 ✗ | 12.48 ✗ |
+| acf \|r\| lag 1 | 0.131 | 0.170 | 0.423 ✗ | 0.355 ✗ |
+| Leverage (return–volatility correlation) | −0.280 | −0.276 | −0.195 | −0.008 ✗ |
+| Sessions with negative leverage | 100% | 100% | 100% | 51.5% ✗ |
+| Persistence inside a session (τ, minutes) | 5.46 | 3.18 | 13.70 ✗ | 8.58 |
+| Volatility-level spread between sessions | 0.180 | 0.252 | 0.626 ✗ | 0.496 ✗ |
 | Bands failed (of 8) | — | **0** | 4 | 5 |
 
 **Hallucination** — 0 of 33 raw paths broke a hard rule, for all three models.
@@ -227,8 +227,8 @@ which makes the contrast easier to learn.
 
 | | GAN | Bootstrap | GARCH |
 |---|---|---|---|
-| Discriminative (0 = indistinguishable, 0.5 = always told apart) | 0.23 ± 0.18 | 0.32 ± 0.07 | 0.27 ± 0.04 |
-| Predictive (forecast error after training on it ÷ after training on real data) | 1.13 | 1.05 | 1.15 |
+| Discriminative (0 = indistinguishable, 0.5 = always told apart) | 0.23 ± 0.18 | 0.32 ± 0.07 | 0.28 ± 0.13 |
+| Predictive (forecast error after training on it ÷ after training on real data) | 1.13 | 1.05 | 1.13 |
 
 The discriminative score has 33 real windows from 11 sessions to work with; a
 spread of ±0.18 across seeds means it cannot rank the models.

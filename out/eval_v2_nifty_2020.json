@@ -2,7 +2,7 @@
   "protocol_version": "v2",
   "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
   "dataset": "nifty_2020",
-  "git_commit": "04e287b5a1b3ba3fbd2c30a7f3461dbdefebd646",
+  "git_commit": "fb671ac44c8f6df26180e1515ca48b36c6163ea4",
   "checkpoint": "out/runs_v2/nifty_2020/tcn_gan_seed7.pt",
   "reference": {
     "n_paths": 33,
@@ -127,52 +127,50 @@
       "metrics": {
         "n_paths": 33,
         "n_observations": 9900,
-        "excess_kurtosis": 13.342434581454377,
-        "acf_abs_1": 0.33564278718567914,
-        "acf_1": -0.013259475862922074,
-        "clustering_gap": 0.32191069705727754,
-        "leverage_mean": -0.004878469061380736,
-        "leverage_sd": 0.0817520670621898,
-        "leverage_share_negative": 0.5454545454545454,
-        "tau_int_within": 9.466722765814998,
-        "level_dispersion": 0.5003317148531199,
-        "tau_int_pooled_v1": 128.07745178739907,
-        "ess": 1045.7684506986511
+        "excess_kurtosis": 12.477571613484514,
+        "acf_abs_1": 0.3550978728222936,
+        "acf_1": -0.015756311161335062,
+        "clustering_gap": 0.3200727885802387,
+        "leverage_mean": -0.008349629822282031,
+        "leverage_sd": 0.09044185824787808,
+        "leverage_share_negative": 0.5151515151515151,
+        "tau_int_within": 8.579621480407756,
+        "level_dispersion": 0.49621729373660023,
+        "tau_int_pooled_v1": 85.36140582699052,
+        "ess": 1153.8970597487819
       },
       "generation_report": {
         "protocol_version": "v2",
         "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
         "total_generated": 33,
         "raw_rejection_rate": 0.0,
-        "soft_violation_rate": 0.45454545454545453,
+        "soft_violation_rate": 0.5151515151515151,
         "accepted_count": 33,
         "breakdown": {
-          "iv_typical": 15,
-          "kurtosis": 2,
-          "wing_typical": 3,
-          "return_magnitude": 1
+          "iv_typical": 16,
+          "wing_typical": 2,
+          "kurtosis": 1
         },
         "breakdown_hard": {},
         "breakdown_soft": {
-          "iv_typical": 15,
-          "kurtosis": 2,
-          "wing_typical": 3,
-          "return_magnitude": 1
+          "iv_typical": 16,
+          "wing_typical": 2,
+          "kurtosis": 1
         },
         "post_filter_fidelity": {
           "n_paths": 33,
           "n_observations": 9900,
-          "excess_kurtosis": 13.342434581454377,
-          "acf_abs_1": 0.33564278718567914,
-          "acf_1": -0.013259475862922074,
-          "clustering_gap": 0.32191069705727754,
-          "leverage_mean": -0.004878469061380736,
-          "leverage_sd": 0.0817520670621898,
-          "leverage_share_negative": 0.5454545454545454,
-          "tau_int_within": 9.466722765814998,
-          "level_dispersion": 0.5003317148531199,
-          "tau_int_pooled_v1": 128.07745178739907,
-          "ess": 1045.7684506986511
+          "excess_kurtosis": 12.477571613484514,
+          "acf_abs_1": 0.3550978728222936,
+          "acf_1": -0.015756311161335062,
+          "clustering_gap": 0.3200727885802387,
+          "leverage_mean": -0.008349629822282031,
+          "leverage_sd": 0.09044185824787808,
+          "leverage_share_negative": 0.5151515151515151,
+          "tau_int_within": 8.579621480407756,
+          "level_dispersion": 0.49621729373660023,
+          "tau_int_pooled_v1": 85.36140582699052,
+          "ess": 1153.8970597487819
         }
       },
       "comparison": {
@@ -200,17 +198,17 @@
       "per_regime": {
         "normal": {
           "n_paths": 21,
-          "mean_abs_return": 0.00035177614551159983,
-          "excess_kurtosis": 7.462827170183234,
-          "leverage_mean": -0.011266641544253128,
-          "tau_int_within": 10.762546847455079
+          "mean_abs_return": 0.000372213285222716,
+          "excess_kurtosis": 10.745482967017487,
+          "leverage_mean": 0.005971269842947256,
+          "tau_int_within": 11.447641779636918
         },
         "stressed": {
           "n_paths": 12,
-          "mean_abs_return": 0.0008705666176092062,
-          "excess_kurtosis": 6.584274713765703,
-          "leverage_mean": 0.006300832783645943,
-          "tau_int_within": 8.962405344026985
+          "mean_abs_return": 0.0008312006381794133,
+          "excess_kurtosis": 6.82248906634765,
+          "leverage_mean": -0.03341120423643328,
+          "tau_int_within": 7.831672288820064
         }
       }
     },
