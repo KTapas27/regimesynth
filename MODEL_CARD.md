@@ -53,7 +53,7 @@ for the BankNifty model the wings are extrapolated. Overnight gaps and gaps over
 |---|---|---|---|
 | BankNifty evaluation | 2025-07 → 2026-01 (7 cycles, 1 buffer cycle discarded) | 132 sessions, 390 windows | development set: scored repeatedly |
 | NIFTY evaluation | 2020-05-09 → 2020-05-28 | 11 sessions, 33 windows | scored once |
-| NIFTY sealed holdout | 2020-05-29 → 2020-06-25 | 18 sessions, 52 windows | **never scored**; hashed; opened once by `seal.py` |
+| NIFTY sealed holdout | 2020-05-29 → 2020-06-25 | 18 sessions, 52 windows | hashed at freeze; **opened once, 2026-11-26** (`out/sealed/opened.json`) |
 
 ## Results — BankNifty model
 
@@ -197,7 +197,7 @@ python3 scenario_api.py --port 8800
 Trained on 61 sessions from January to April 2020, which include the COVID
 crash; scored once on 11 sessions in May 2020 (33 windows). Every 5th training
 session (15 sessions, 45 windows) was held out of training for the memorization
-test. The June holdout is still sealed.
+test. The June holdout was scored once, after the model was final (below).
 
 **Fidelity under protocol v2** (`out/eval_v2_nifty_2020.json`). Same conditions
 for every candidate.
@@ -222,6 +222,30 @@ stressed sessions move 6.23× as much as calm ones in real data and 6.15× in
 generated data. Unlike the BankNifty model, this one delivers the regime it is
 asked for. 2020's regimes are far apart (calm January against the March crash),
 which makes the contrast easier to learn.
+
+**Sealed June 2020 holdout** (`out/sealed/opened.json`), opened once on
+2026-11-26 by `seal.py` at commit 7419188 with a clean tree, after the drift
+retrain had been rejected and this model was final. 18 sessions (52 windows),
+built and hashed when protocol v2 was frozen and never loaded before. Nothing in
+this project was tuned against it.
+
+| | Real | GAN | Bootstrap | GARCH |
+|---|---|---|---|---|
+| Excess kurtosis | 3.32 | 3.46 | 19.70 ✗ | 15.72 ✗ |
+| acf \|r\| lag 1 | 0.134 | 0.123 | 0.419 ✗ | 0.360 ✗ |
+| Clustering gap (floor 0.060) | 0.099 | 0.065 | 0.384 | 0.330 |
+| Leverage (return–volatility correlation) | −0.244 | −0.225 | −0.163 | −0.013 ✗ |
+| Sessions with negative leverage | 88.5% | 100% | 98.1% | 53.8% ✗ |
+| Persistence inside a session (τ, minutes; floor 2.28) | 4.57 | 2.66 | 13.39 ✗ | 8.80 |
+| Volatility-level spread between sessions | 0.184 | 0.153 | 0.543 ✗ | 0.474 ✗ |
+| Bands failed (of 8) | — | **0** | 4 | 5 |
+
+The generator passes every band on data it never saw, as it did in May; the
+baselines fail the same bands as in May. Two passes are narrow: the clustering
+gap (0.065 against a floor of 0.060) and within-session persistence (2.66
+against 2.28). June holds no calm session, so regime response is not measured
+here, and the seal scores fidelity only: the memorization flag and the drift
+limitation are unchanged by it.
 
 **Learned scores** (`out/ml_scores_nifty_2020.json`, 5 seeds, split by session):
 

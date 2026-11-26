@@ -52,7 +52,7 @@ so the end is roughly late November 2026.
 | Build + freeze v2 inputs | `build_v2.py` | done; `out/manifest_v2.json` |
 | Evaluate under v2 | `evaluate_v2.py` | done for both datasets |
 | Memorization test | `rs/memorization.py` | done, with positive control |
-| Sealed holdout | `seal.py` | built, hashed, **never opened** |
+| Sealed holdout | `seal.py` | **opened once 2026-11-26**: generator 0/8 bands failed (bootstrap 4, GARCH 5) |
 | TCN-GAN | `rs/train.py` | run 2 and the 2020 model both scored under v2 |
 | Demo figures | `rs/plots.py`, `make_figures.py` | all 5 screens + 3 supporting figures |
 | DP-SGD ablation | — | **cut** |
@@ -70,7 +70,7 @@ python3 evaluate_v2.py --dataset nifty_2020 --checkpoint out/runs_v2/nifty_2020/
 python3 diagnose_2020.py                     # what drives the 2020 memorization flag
 python3 drift_by_condition.py                # drift by regime x days to expiry, both models
 python3 make_figures.py                      # every figure, from saved results only
-python3 seal.py status                       # the June 2020 seal; `open` runs ONCE
+python3 seal.py status                       # the June 2020 seal: OPENED 2026-11-26, cannot rerun
 ```
 
 ## 3. Findings that cost real time — do not re-derive or undo
@@ -303,7 +303,10 @@ the calibrated wing cap, now soft.)
 - **Drifts UP** (+2.5% per 300 min on eval windows); calibration
   `out/runs_v2/nifty_2020/drift_calibration.json` → +0.01%; spread matches real.
 - No stress test / overfit check: 6 monthly expiries only.
-- Seal still closed: `seal.py open` only when the user says the model is final.
+- **Seal opened 2026-11-26** (user's go, after the retrain was rejected): June,
+  18 sessions / 52 windows, generator **0 of 8 bands failed**, bootstrap 4, GARCH 5.
+  Narrow passes: clustering gap 0.065 (floor 0.060), τ within 2.66 (floor 2.28).
+  No calm session in June, so no regime response. `out/sealed/opened.json`.
 
 ### History (v1)
 
@@ -341,8 +344,9 @@ its reason is listed in `SPEC_V2["changes_from_v1"]` — read that, it is short.
 - **The seal:** `out/sealed/windows_sealed_v2_nifty_2020.npz`, SHA-256 in the
   manifest. `seal.py open` verifies the hash, scores the final model and both
   baselines, records commit / clean-tree / checkpoint hash / time in
-  `out/sealed/opened.json`, and refuses to run again. **It is the user's call
-  when to open it.**
+  `out/sealed/opened.json`, and refuses to run again. **Opened 2026-11-26** at
+  commit 7419188, clean tree, checkpoint `out/runs_v2/nifty_2020/tcn_gan_seed7.pt`
+  (sha256 a954d360...). Do not try to reopen or re-score it.
 
 Files: `out/reference_v2_{bnf_2023,nifty_2020}.json`, `out/manifest_v2.json`,
 `out/eval_v2_<dataset>.json`. v1: `out/reference_v1.json`,
@@ -404,11 +408,14 @@ data into a chat**; analyse locally and surface aggregates only).
 
 1. **Drift-penalty retrain: done, rejected by the rule** (section 3). Current
    models and the correction stay. GARCH reproducibility fixed and re-scored.
-2. **Ask the user** whether the model is final and the seal should be opened.
-   One-way door; a retrain after opening it would be scored on a used holdout.
+2. **Seal: opened 2026-11-26**, generator passed all 8 bands (section 4).
 3. **Data:** the pre-stated rule ("buy 2020 H2, ₹500, if the 2020 memorization
-   test flags or the model scores clearly worse") is met: it flagged.
-   User decides.
+   test flags or the model scores clearly worse") was met; **the user is buying
+   2020 H2 (said 2026-11-26).** Use it as extra never-seen sessions for the
+   memorization test, not to retrain (deadline). Caveat to state: H2 sessions
+   are a later period, not same-period like the current 15 held-out sessions,
+   so they test copying less cleanly (the BankNifty test, with later-period
+   non-members, was inconclusive). Raw vendor data stays local (NDA habit).
 4. Final presentation — the deck is updated around v2; check the user's final
    presentation length (the proposal round was 5–7 minutes).
 

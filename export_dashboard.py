@@ -192,6 +192,18 @@ def main() -> None:
 
     write("retrain", retrain_rows())
 
+    sealed = OUT_DIR / "sealed" / "opened.json"
+    if sealed.exists():                       # June 2020, scored once by seal.py
+        op = json.loads(sealed.read_text())
+        cand = {"generator": "Generator", "bootstrap": "Block bootstrap", "garch": "GJR-GARCH"}
+        write("fidelity_sealed", fidelity_rows(op, cand))
+        write("sealed_summary", [{
+            "candidate": c, "label": label, "bands_failed": len(op["candidates"][c]["comparison"]["failed"]),
+            "impossible_pct": r(100 * op["candidates"][c]["generation_report"]["raw_rejection_rate"], 1),
+            "windows": op["candidates"][c]["generation_report"]["total_generated"],
+            "sessions": op["reference"]["n_sessions"], "opened_at": op["opened_at"],
+            "git_commit": op["git_commit"][:7]} for c, label in cand.items()])
+
     drift = json.loads((OUT_DIR / "drift.json").read_text())
     drows = []
     for key, name in (("bnf_2023", "BankNifty, against 2023-25 training"),

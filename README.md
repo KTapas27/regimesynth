@@ -13,7 +13,7 @@ python3 build_v2.py                   # protocol v2 inputs + frozen references
 python3 evaluate_v2.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
 python3 evaluate_v2.py --dataset nifty_2020 --checkpoint out/runs_v2/nifty_2020/tcn_gan_seed7.pt --label gan_2020
 python3 make_figures.py               # every demo figure, from saved results
-python3 seal.py status                # the sealed June 2020 holdout
+python3 seal.py status                # the June 2020 holdout: opened once, 2026-11-26
 ```
 
 ## Stress testing and model risk
@@ -100,8 +100,12 @@ It passes every band and, unlike the BankNifty model, delivers the regime it is
 asked for (stressed ÷ calm volatility 6.15 against 6.23 real). But the
 memorization test **flags** it: 6.7% of generated windows sit inside the copy
 line, against a 5% limit (membership AUC 0.44; control caught). `diagnose_2020.py`
-finds the evidence for copying weak, but the pre-registered flag stands. June
-2020 is still sealed.
+finds the evidence for copying weak, but the pre-registered flag stands.
+
+**Sealed June 2020 holdout, opened once (2026-11-26):** on 18 sessions nothing
+was tuned against, the generator again fails **0 of 8** bands (bootstrap 4,
+GARCH 5), though two passes are narrow (clustering gap 0.065 vs floor 0.060;
+persistence 2.66 vs 2.28). `out/sealed/opened.json`; table in the model card.
 
 ## Why the data feed barely matters here
 

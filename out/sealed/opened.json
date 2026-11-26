@@ -1,0 +1,294 @@
+{
+  "protocol_version": "v2",
+  "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+  "opened_at": "2026-11-26T16:43:32",
+  "git_commit": "74191887c45f612b6819d00535f3fdc99c707b96",
+  "clean_tree": true,
+  "checkpoint": "out/runs_v2/nifty_2020/tcn_gan_seed7.pt",
+  "checkpoint_sha256": "a954d360a9019f1c958917832d096f0a50f4bb08cc1a06a950f3c6c9528e5047",
+  "sealed_sha256": "269059fc5c06d5b17816b6158856c7ec935516d98d14e93b97e38b1be326e3b3",
+  "reference": {
+    "n_paths": 52,
+    "n_observations": 15600,
+    "excess_kurtosis": 3.3247066947433837,
+    "acf_abs_1": 0.13444179839237627,
+    "acf_1": 0.08228434681151364,
+    "clustering_gap": 0.09940059584237632,
+    "leverage_mean": -0.24351508290187304,
+    "leverage_sd": 0.22115968158894664,
+    "leverage_share_negative": 0.8846153846153846,
+    "tau_int_within": 4.5678694027956475,
+    "level_dispersion": 0.18426382528840063,
+    "tau_int_pooled_v1": 14.941017460515333,
+    "ess": 3415.158933933711,
+    "n_sessions": 18
+  },
+  "reference_per_regime": {
+    "normal": {
+      "n_paths": 40,
+      "mean_abs_return": 0.00043139973173691196,
+      "excess_kurtosis": 2.4701195091421217,
+      "leverage_mean": -0.16786417747262325,
+      "tau_int_within": 2.5792888786633217
+    },
+    "stressed": {
+      "n_paths": 12,
+      "mean_abs_return": 0.000545448504024132,
+      "excess_kurtosis": 3.6747098837456624,
+      "leverage_mean": -0.495684767666039,
+      "tau_int_within": 5.6307519362349385
+    }
+  },
+  "candidates": {
+    "bootstrap": {
+      "metrics": {
+        "n_paths": 52,
+        "n_observations": 15600,
+        "excess_kurtosis": 19.699223777303605,
+        "acf_abs_1": 0.4194859558286104,
+        "acf_1": 0.08030840494357912,
+        "clustering_gap": 0.38366218166294885,
+        "leverage_mean": -0.16332644849792108,
+        "leverage_sd": 0.14546292150506815,
+        "leverage_share_negative": 0.9807692307692307,
+        "tau_int_within": 13.39494816713122,
+        "level_dispersion": 0.5430032389102529,
+        "tau_int_pooled_v1": 475.3708741079399,
+        "ess": 1164.6181683837776
+      },
+      "generation_report": {
+        "protocol_version": "v2",
+        "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+        "total_generated": 52,
+        "raw_rejection_rate": 0.0,
+        "soft_violation_rate": 0.038461538461538464,
+        "accepted_count": 52,
+        "breakdown": {
+          "return_magnitude": 1,
+          "kurtosis": 1
+        },
+        "breakdown_hard": {},
+        "breakdown_soft": {
+          "return_magnitude": 1,
+          "kurtosis": 1
+        },
+        "post_filter_fidelity": {
+          "n_paths": 52,
+          "n_observations": 15600,
+          "excess_kurtosis": 19.699223777303605,
+          "acf_abs_1": 0.4194859558286104,
+          "acf_1": 0.08030840494357912,
+          "clustering_gap": 0.38366218166294885,
+          "leverage_mean": -0.16332644849792108,
+          "leverage_sd": 0.14546292150506815,
+          "leverage_share_negative": 0.9807692307692307,
+          "tau_int_within": 13.39494816713122,
+          "level_dispersion": 0.5430032389102529,
+          "tau_int_pooled_v1": 475.3708741079399,
+          "ess": 1164.6181683837776
+        }
+      },
+      "comparison": {
+        "protocol_version": "v2",
+        "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+        "checks": {
+          "excess_kurtosis": false,
+          "acf_abs_1": false,
+          "leverage_mean": true,
+          "clustering_gap": true,
+          "leverage_share_negative": true,
+          "tau_int_within": false,
+          "level_dispersion": false,
+          "raw_rejection_rate": true
+        },
+        "passed": false,
+        "failed": [
+          "excess_kurtosis",
+          "acf_abs_1",
+          "tau_int_within",
+          "level_dispersion"
+        ]
+      },
+      "per_regime": {
+        "normal": {
+          "n_paths": 40,
+          "mean_abs_return": 0.00029545182367095416,
+          "excess_kurtosis": 11.801080737525286,
+          "leverage_mean": -0.10235848107275594,
+          "tau_int_within": 12.232580800227899
+        },
+        "stressed": {
+          "n_paths": 12,
+          "mean_abs_return": 0.0008898080865859768,
+          "excess_kurtosis": 6.473013502477448,
+          "leverage_mean": -0.36655300658180473,
+          "tau_int_within": 13.907305237662031
+        }
+      }
+    },
+    "garch": {
+      "metrics": {
+        "n_paths": 52,
+        "n_observations": 15600,
+        "excess_kurtosis": 15.721599827053417,
+        "acf_abs_1": 0.36038610433503815,
+        "acf_1": -0.011659133851404399,
+        "clustering_gap": 0.32974306903766565,
+        "leverage_mean": -0.01312823299464298,
+        "leverage_sd": 0.08815458816394504,
+        "leverage_share_negative": 0.5384615384615384,
+        "tau_int_within": 8.79859732187646,
+        "level_dispersion": 0.4741687521025871,
+        "tau_int_pooled_v1": 351.07520957585945,
+        "ess": 1773.0098820652718
+      },
+      "generation_report": {
+        "protocol_version": "v2",
+        "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+        "total_generated": 52,
+        "raw_rejection_rate": 0.0,
+        "soft_violation_rate": 0.4423076923076923,
+        "accepted_count": 52,
+        "breakdown": {
+          "iv_typical": 21,
+          "wing_typical": 5,
+          "kurtosis": 2
+        },
+        "breakdown_hard": {},
+        "breakdown_soft": {
+          "iv_typical": 21,
+          "wing_typical": 5,
+          "kurtosis": 2
+        },
+        "post_filter_fidelity": {
+          "n_paths": 52,
+          "n_observations": 15600,
+          "excess_kurtosis": 15.721599827053417,
+          "acf_abs_1": 0.36038610433503815,
+          "acf_1": -0.011659133851404399,
+          "clustering_gap": 0.32974306903766565,
+          "leverage_mean": -0.01312823299464298,
+          "leverage_sd": 0.08815458816394504,
+          "leverage_share_negative": 0.5384615384615384,
+          "tau_int_within": 8.79859732187646,
+          "level_dispersion": 0.4741687521025871,
+          "tau_int_pooled_v1": 351.07520957585945,
+          "ess": 1773.0098820652718
+        }
+      },
+      "comparison": {
+        "protocol_version": "v2",
+        "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+        "checks": {
+          "excess_kurtosis": false,
+          "acf_abs_1": false,
+          "leverage_mean": false,
+          "clustering_gap": true,
+          "leverage_share_negative": false,
+          "tau_int_within": true,
+          "level_dispersion": false,
+          "raw_rejection_rate": true
+        },
+        "passed": false,
+        "failed": [
+          "excess_kurtosis",
+          "acf_abs_1",
+          "leverage_mean",
+          "leverage_share_negative",
+          "level_dispersion"
+        ]
+      },
+      "per_regime": {
+        "normal": {
+          "n_paths": 40,
+          "mean_abs_return": 0.0003409153735123828,
+          "excess_kurtosis": 9.477269960538635,
+          "leverage_mean": -0.006971544546069919,
+          "tau_int_within": 11.457421573194756
+        },
+        "stressed": {
+          "n_paths": 12,
+          "mean_abs_return": 0.0008284624678631308,
+          "excess_kurtosis": 6.898850560759611,
+          "leverage_mean": -0.033650527823219846,
+          "tau_int_within": 7.820753824619135
+        }
+      }
+    },
+    "generator": {
+      "metrics": {
+        "n_paths": 52,
+        "n_observations": 15600,
+        "excess_kurtosis": 3.4561984011554037,
+        "acf_abs_1": 0.12292101835017587,
+        "acf_1": 0.03980654549955024,
+        "clustering_gap": 0.0648659362346545,
+        "leverage_mean": -0.22536442022693645,
+        "leverage_sd": 0.06557840783276327,
+        "leverage_share_negative": 1.0,
+        "tau_int_within": 2.6609156468477178,
+        "level_dispersion": 0.15307261852746212,
+        "tau_int_pooled_v1": 4.742173014670792,
+        "ess": 5862.643567255019
+      },
+      "generation_report": {
+        "protocol_version": "v2",
+        "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+        "total_generated": 52,
+        "raw_rejection_rate": 0.0,
+        "soft_violation_rate": 0.0,
+        "accepted_count": 52,
+        "breakdown": {},
+        "breakdown_hard": {},
+        "breakdown_soft": {},
+        "post_filter_fidelity": {
+          "n_paths": 52,
+          "n_observations": 15600,
+          "excess_kurtosis": 3.4561984011554037,
+          "acf_abs_1": 0.12292101835017587,
+          "acf_1": 0.03980654549955024,
+          "clustering_gap": 0.0648659362346545,
+          "leverage_mean": -0.22536442022693645,
+          "leverage_sd": 0.06557840783276327,
+          "leverage_share_negative": 1.0,
+          "tau_int_within": 2.6609156468477178,
+          "level_dispersion": 0.15307261852746212,
+          "tau_int_pooled_v1": 4.742173014670792,
+          "ess": 5862.643567255019
+        }
+      },
+      "comparison": {
+        "protocol_version": "v2",
+        "protocol_sha256": "311361ec662ade7f5a25b75ddef735f46979962a784327c3109db8fa042f0d70",
+        "checks": {
+          "excess_kurtosis": true,
+          "acf_abs_1": true,
+          "leverage_mean": true,
+          "clustering_gap": true,
+          "leverage_share_negative": true,
+          "tau_int_within": true,
+          "level_dispersion": true,
+          "raw_rejection_rate": true
+        },
+        "passed": true,
+        "failed": []
+      },
+      "per_regime": {
+        "normal": {
+          "n_paths": 40,
+          "mean_abs_return": 0.0004452840719230975,
+          "excess_kurtosis": 3.3829665432466234,
+          "leverage_mean": -0.21645053722321972,
+          "tau_int_within": 2.491681334717059
+        },
+        "stressed": {
+          "n_paths": 12,
+          "mean_abs_return": 0.0004294099896286813,
+          "excess_kurtosis": 3.6260879462463578,
+          "leverage_mean": -0.25507736357265903,
+          "tau_int_within": 3.305267095969915
+        }
+      }
+    }
+  }
+}
