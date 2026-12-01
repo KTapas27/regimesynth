@@ -1,0 +1,4 @@
+candidate,label,impossible_pct,paths,bands_failed,discriminative,discriminative_sd,predictive_ratio
+gan_2020,Generator,0.0,33,0,0.233,0.181,1.134
+bootstrap,Block bootstrap,0.0,33,4,0.317,0.07,1.048
+garch,GJR-GARCH,0.0,33,5,0.283,0.126,1.127

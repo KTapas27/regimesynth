@@ -1,0 +1,16 @@
+source,label,regime,key,days,mean_pnl,var95,es95
+real,History (33 real expiry days),calm,real|calm,16,-340.0,8003.0,10620.0
+real,History (33 real expiry days),normal,real|normal,12,2196.0,4814.0,5597.0
+real,History (33 real expiry days),stressed,real|stressed,5,3780.0,1357.0,1511.0
+generator,"Generator, drift-calibrated",calm,generator|calm,320,138.0,3671.0,5693.0
+generator,"Generator, drift-calibrated",normal,generator|normal,240,74.0,3880.0,5147.0
+generator,"Generator, drift-calibrated",stressed,generator|stressed,100,-569.0,4204.0,5922.0
+generator_raw,"Generator, raw",calm,generator_raw|calm,320,-480.0,2825.0,5671.0
+generator_raw,"Generator, raw",normal,generator_raw|normal,240,-425.0,3609.0,5203.0
+generator_raw,"Generator, raw",stressed,generator_raw|stressed,100,-867.0,5023.0,9752.0
+bootstrap,Block bootstrap,calm,bootstrap|calm,320,2483.0,4256.0,7535.0
+bootstrap,Block bootstrap,normal,bootstrap|normal,240,4596.0,3292.0,6280.0
+bootstrap,Block bootstrap,stressed,bootstrap|stressed,100,3968.0,2583.0,3886.0
+garch,GJR-GARCH,calm,garch|calm,320,-6925.0,21827.0,33775.0
+garch,GJR-GARCH,normal,garch|normal,240,-4368.0,18943.0,26349.0
+garch,GJR-GARCH,stressed,garch|stressed,100,-8083.0,21692.0,24493.0

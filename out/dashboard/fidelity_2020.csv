@@ -1,0 +1,8 @@
+metric,label,real,band_low,band_high,gan_2020,gan_2020_pass,bootstrap,bootstrap_pass,garch,garch_pass
+excess_kurtosis,Fat tails (excess kurtosis),3.4069,1.7034,6.8137,3.6631,1,15.7777,0,12.4776,0
+acf_abs_1,"Volatility clustering (acf of |r|, lag 1)",0.1309,0.0309,0.2309,0.1704,1,0.4233,0,0.3551,0
+clustering_gap,Clustering gap,0.0866,0.0519,,0.105,1,0.3861,1,0.3201,1
+leverage_mean,Leverage effect (return / volatility corr.),-0.2803,-0.4303,-0.1303,-0.2755,1,-0.1949,1,-0.0083,0
+leverage_share_negative,Sessions with negative leverage,1.0,0.7728,1.0,1.0,1,1.0,1,0.5152,0
+tau_int_within,Persistence inside a session (minutes),5.4553,2.7277,10.9106,3.1809,1,13.7019,0,8.5796,1
+level_dispersion,Volatility level spread between sessions,0.1801,0.09,0.3602,0.2517,1,0.6256,0,0.4962,0

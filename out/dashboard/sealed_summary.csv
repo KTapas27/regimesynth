@@ -1,0 +1,4 @@
+candidate,label,bands_failed,impossible_pct,windows,sessions,opened_at,git_commit
+generator,Generator,0,0.0,52,18,2026-11-26T16:43:32,7419188
+bootstrap,Block bootstrap,4,0.0,52,18,2026-11-26T16:43:32,7419188
+garch,GJR-GARCH,5,0.0,52,18,2026-11-26T16:43:32,7419188

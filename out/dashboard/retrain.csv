@@ -1,0 +1,5 @@
+key,dataset,model,label,worst_drift_uncorrected,cells_over_uncorrected,worst_drift_corrected,cells_over_corrected,bands_failed,clustering_acf,clustering_acf_real,memorization,copy_rate_pct,discriminative,predictive_ratio,in_use
+bnf_2023|current,BankNifty,current,"BankNifty, current model",5.47,11,2.88,9,1,0.282,0.193,inconclusive,0.0,0.372,1.179,yes
+bnf_2023|retrain,BankNifty,retrain,"BankNifty, drift-penalty retrain",0.29,0,0.81,4,5,0.016,0.193,inconclusive,0.0,0.273,1.283,no
+nifty_2020|current,NIFTY 2020,current,"NIFTY 2020, current model",17.35,12,6.26,9,0,0.17,0.131,flagged,6.7,0.233,1.134,yes
+nifty_2020|retrain,NIFTY 2020,retrain,"NIFTY 2020, drift-penalty retrain",1.29,4,3.9,9,2,0.08,0.131,flagged,10.3,0.367,1.351,no

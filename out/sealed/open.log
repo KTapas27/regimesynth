@@ -1,0 +1,8 @@
+SEALED HOLDOUT — June 2020, 52 windows, 18 sessions
+
+real (sealed)     3.32    0.134   0.099   -0.244  88.5%    4.57   0.184    14.9      -  
+bootstrap        19.70    0.419   0.384   -0.163  98.1%   13.39   0.543   475.4   0.0%  fail: excess_kurtosis, acf_abs_1, tau_int_within, level_dispersion
+garch            15.72    0.360   0.330   -0.013  53.8%    8.80   0.474   351.1   0.0%  fail: excess_kurtosis, acf_abs_1, leverage_mean, leverage_share_negative, level_dispersion
+generator         3.46    0.123   0.065   -0.225 100.0%    2.66   0.153     4.7   0.0%  PASS
+
+written /Users/ktapas/regimesynth/out/sealed/opened.json — the seal is now open and cannot be reopened

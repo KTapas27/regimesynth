@@ -1,0 +1,5 @@
+candidate,label,impossible_pct,paths,bands_failed,discriminative,discriminative_sd,predictive_ratio
+untrained,Untrained generator,84.0,50,,,,
+gan_run2,Generator,0.0,390,1,0.372,0.045,1.179
+bootstrap,Block bootstrap,0.5,390,2,0.142,0.058,1.015
+garch,GJR-GARCH,1.0,390,4,0.435,0.037,1.242

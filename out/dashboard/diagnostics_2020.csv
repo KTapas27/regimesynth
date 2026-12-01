@@ -1,0 +1,2 @@
+row,regime_response_real,regime_response_generator,matched_sessions,matched_training_pct,matched_training_p05_pct,matched_training_p95_pct,matched_never_seen_pct,drift_real_pct,drift_raw_pct,drift_calibrated_pct
+nifty_2020,6.23,6.15,15,2.7,0.0,6.7,0.75,-0.34,2.51,0.01

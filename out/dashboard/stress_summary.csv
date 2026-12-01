@@ -1,0 +1,6 @@
+source,label,days,mean_pnl,win_pct,var95,es95,var99,worst,ks_p_vs_history
+real,History (33 real expiry days),33,1207.0,48.5,6211.0,8875.0,9504.0,-10620.0,
+generator,"Generator, drift-calibrated",660,8.0,30.5,3872.0,5570.0,6695.0,-15586.0,0.0054
+generator_raw,"Generator, raw",660,-519.0,21.5,3782.0,6339.0,6999.0,-16489.0,0.0001
+bootstrap,Block bootstrap,660,3476.0,72.9,4037.0,6610.0,7526.0,-26162.0,0.0087
+garch,GJR-GARCH,660,-6171.0,14.2,21538.0,29858.0,30371.0,-64642.0,0.0
