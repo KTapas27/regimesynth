@@ -28,3 +28,26 @@ out/sealed/*.npz
 
 out/runs*/**/*.log
 out/*.log
+
+# Exception: the two PRODUCTION generator checkpoints are tracked (1.6 MB each).
+# Without them a fresh clone cannot serve anything, and the scenario service is
+# the deliverable. Training still needs the option cache, which is not
+# redistributable; inference does not. See DEPLOY.md.
+# These are weights, not a privacy guarantee: the membership-inference control
+# on the 2020 model was flagged (MODEL_CARD.md), so do not treat them as safe
+# to publish on someone else's data.
+!out/runs/tcn_gan_seed7.pt
+!out/runs_v2/nifty_2020/tcn_gan_seed7.pt
+
+# Exception: the complete protocol-v2 NIFTY 2020 window set (1.4 MB in total).
+# These four files are what make the graded result reproducible from a clone
+# alone — train, evaluation, the non-member split the membership-inference
+# control needs, and the sealed holdout now that it has been opened.
+#
+# Provenance: derived features (log return, ATM IV, smile slope, curvature) at
+# one-minute resolution, not vendor quotes. The rejected vendor (TrueData, under
+# NDA) contributed nothing here; the source is the author's own Dhan account.
+!out/windows_train_v2_nifty_2020.npz
+!out/windows_eval_v2_nifty_2020.npz
+!out/windows_nonmember_v2_nifty_2020.npz
+!out/sealed/windows_sealed_v2_nifty_2020.npz

@@ -1,0 +1,11 @@
+# RegimeSynth — pinned to the versions every published number was produced on.
+# Verified by `python3 verify.py`, which reports a mismatch rather than failing.
+#
+# Python 3.9.7 (see .python-version). Newer 3.x works for inference; the
+# published numbers were produced on 3.9.7.
+
+numpy==1.26.4
+scipy==1.13.1
+torch==2.8.0
+matplotlib==3.9.4
+arch==7.2.0

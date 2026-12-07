@@ -1,0 +1,58 @@
+# Proves the results reproduce on a machine that is not the author's.
+#
+# The point of this workflow is not that the tests pass. It is that the frozen
+# protocol hash, the split, the file hashes and the sealed-holdout verdict are
+# re-derived from scratch on a clean runner, from the repository alone.
+
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the backtest engine that rs/ imports
+        uses: actions/checkout@v4
+        with:
+          repository: KTapas27/banknifty-backtest
+          path: engine-repo
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install pinned dependencies (CPU torch)
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+          pip install numpy==1.26.4 scipy==1.13.1
+
+      - name: Unit tests
+        env:
+          RS_ENGINE_DIR: ${{ github.workspace }}/engine-repo
+        run: python -m unittest discover -s tests -t tests
+
+      - name: Verify the published results reproduce
+        env:
+          RS_ENGINE_DIR: ${{ github.workspace }}/engine-repo
+        run: python verify.py --deep
+
+      - name: Check the service answers
+        env:
+          RS_ENGINE_DIR: ${{ github.workspace }}/engine-repo
+        run: |
+          python scenario_api.py --port 8800 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8800/health >/dev/null && break
+            sleep 2
+          done
+          curl -sf http://127.0.0.1:8800/health
+          curl -sf "http://127.0.0.1:8800/scenarios?dataset=nifty_2020&regime=stressed&n=20&iv0=0.35&spot=9500&dte=0" \
+            | python -c "import json,sys; d=json.load(sys.stdin); assert d['index_risk']['n']==20; print('scenarios ok:', d['index_risk']['n'], 'sessions')"

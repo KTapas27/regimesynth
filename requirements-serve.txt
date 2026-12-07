@@ -1,0 +1,5 @@
+# Inference and the scenario service only — no training, no figures.
+# Smaller install: skips matplotlib and arch (the GARCH baseline).
+numpy==1.26.4
+scipy==1.13.1
+torch==2.8.0

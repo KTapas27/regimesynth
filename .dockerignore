@@ -1,0 +1,21 @@
+.git
+.venv
+__pycache__
+**/__pycache__
+*.pyc
+.DS_Store
+presentation/
+
+# Large rebuildable tensors. The image keeps the NIFTY 2020 set (1.4 MB), which
+# is what `verify.py --deep` reproduces the sealed result from; the BankNifty
+# ones are 18 MB and nothing in the served path reads them.
+out/sessions_bnf_2023.npz
+out/sessions_nifty_2020.npz
+out/windows_train_v1.npz
+out/windows_eval_v1.npz
+out/windows_eval_v2_bnf_2023.npz
+out/windows_demo.npz
+out/figures/
+out/runs_dryrun/
+out/runs_drift/
+out/**/*.log

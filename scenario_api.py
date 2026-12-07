@@ -2,6 +2,7 @@
 
     python3 scenario_api.py --port 8800
 
+    GET /            the browser UI (web/index.html)
     GET /health
     GET /scenarios?dataset=bnf_2023&regime=stressed&n=100&iv0=0.18&spot=50000&dte=0
     GET /stress?dataset=bnf_2023&regime=stressed&n=50&iv0=0.18&spot=50000&dte=0&spec=bn_expiry_day_strangle
@@ -22,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import numpy as np
@@ -30,6 +32,8 @@ import rs  # noqa: F401
 from rs import scenarios
 
 STRESS_CAP = 200
+WEB_DIR = Path(__file__).resolve().parent / "web"
+STATIC = {"/": ("index.html", "text/html; charset=utf-8")}
 
 
 def _query(q: dict) -> dict:
@@ -77,21 +81,42 @@ def handle(path: str, query: dict) -> tuple:
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
         url = urlparse(self.path)
+        if url.path in STATIC:
+            return self._static(*STATIC[url.path])
         status, body = handle(url.path, parse_qs(url.query))
-        data = json.dumps(body, default=float).encode()
+        self._send(status, json.dumps(body, default=float).encode(), "application/json")
+
+    def _static(self, name: str, ctype: str) -> None:
+        """Serve one named file from web/. The map is closed, so no path can be
+        constructed from the request; a missing file is reported, not guessed at."""
+        path = WEB_DIR / name
+        if not path.is_file():
+            return self._send(404, json.dumps({"error": f"web/{name} is missing"}).encode(),
+                              "application/json")
+        self._send(200, path.read_bytes(), ctype)
+
+    def _send(self, status: int, data: bytes, ctype: str) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def log_message(self, fmt, *args):  # noqa: N802
+        pass  # one line per request is noise during a demo
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=8800)
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="0.0.0.0 to accept connections from outside this machine "
+                         "(the service has no authentication — only do this behind one)")
     args = ap.parse_args()
-    print(f"scenario API on http://127.0.0.1:{args.port}  (/health, /scenarios, /stress)")
-    ThreadingHTTPServer(("127.0.0.1", args.port), Handler).serve_forever()
+    ap_host = args.host
+    print(f"RegimeSynth scenario service — open http://{ap_host}:{args.port}/")
+    print(f"  API: /health  /scenarios  /stress")
+    ThreadingHTTPServer((ap_host, args.port), Handler).serve_forever()
 
 
 if __name__ == "__main__":

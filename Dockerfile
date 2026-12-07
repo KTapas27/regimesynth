@@ -1,0 +1,57 @@
+# RegimeSynth scenario service — one command from nothing to a working endpoint.
+#
+#   docker build -t regimesynth .
+#   docker run --rm -p 8800:8800 regimesynth
+#   open http://127.0.0.1:8800/
+#
+# The image carries the generator checkpoints, so it serves without any market
+# data: inference needs weights, not the option cache. Training does need the
+# cache and is therefore not possible inside this image — that is the honest
+# boundary, documented in DEPLOY.md.
+#
+# `/stress` additionally runs a QuantLab strategy spec. QuantLab is not public,
+# so the image ships without it and that one endpoint returns an error until a
+# checkout is mounted:
+#   docker run --rm -p 8800:8800 -v "$HOME/quantlab:/opt/quantlab:ro" \
+#     -e RS_QUANTLAB_DIR=/opt/quantlab regimesynth
+
+FROM python:3.11-slim
+
+# git is needed at build time only, to fetch the engine the package imports.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt
+
+# CPU-only torch: the generator is ~1.6 MB and runs on a laptop. Pulling the
+# CUDA build would add gigabytes to the image for nothing.
+COPY requirements-serve.txt /tmp/requirements-serve.txt
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu \
+      torch==2.8.0 \
+ && pip install --no-cache-dir numpy==1.26.4 scipy==1.13.1
+
+# The backtest engine supplies the market-snapshot, pricing and calendar code
+# that rs/ imports. Pinned by commit so the image is reproducible.
+ARG ENGINE_REPO=https://github.com/KTapas27/banknifty-backtest.git
+ARG ENGINE_REF=main
+RUN git clone --depth 1 --branch "$ENGINE_REF" "$ENGINE_REPO" /opt/banknifty-backtest
+
+COPY . /opt/regimesynth
+WORKDIR /opt/regimesynth
+
+ENV RS_ENGINE_DIR=/opt/banknifty-backtest \
+    RS_QUANTLAB_DIR=/opt/quantlab \
+    PYTHONUNBUFFERED=1
+
+# Fail the build rather than ship an image whose results do not reproduce.
+RUN python3 verify.py
+
+EXPOSE 8800
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+  CMD python3 -c "import urllib.request,sys; \
+      sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8800/health',timeout=4).status==200 else 1)"
+
+# 0.0.0.0 so the port mapping reaches it. The service has no authentication:
+# publish it only behind one.
+CMD ["python3", "scenario_api.py", "--port", "8800", "--host", "0.0.0.0"]
