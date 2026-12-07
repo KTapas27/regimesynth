@@ -7,8 +7,29 @@ Sits beside `~/banknifty-backtest` and reuses its engine (feeds, pricing,
 calendar, cache). Nothing in that repo is copied or modified, the same
 arrangement QuantLab uses.
 
+## Run it, and check it
+
+Nothing below needs market data. The generator checkpoints ship with the
+repository (1.6 MB each), because inference needs weights and training needs
+data — see **[DEPLOY.md](DEPLOY.md)** for that boundary and for Docker.
+
 ```bash
-python3 -m unittest discover -s tests # 237 tests
+make doctor   # what this machine has, and what it is missing
+make setup    # pinned dependencies
+make verify   # does this checkout reproduce the published results?
+make serve    # the scenario service at http://127.0.0.1:8800/
+```
+
+`make verify` re-derives rather than re-reads: it recomputes the frozen
+protocol's SHA-256 **from the code** and matches it against all 57 artifacts
+claiming it, re-hashes every file in the manifest, re-checks that no trading day
+serves two splits, and recomputes the band arithmetic behind the headline table.
+`make deep` additionally reloads the checkpoint, regenerates the sealed June 2020
+sessions at the recorded seed and reproduces all 13 metrics — currently
+**bit-exact**, 43 checks, 0 failed, 0 skipped.
+
+```bash
+make test                             # 239 tests
 python3 build_v2.py                   # protocol v2 inputs + frozen references
 python3 evaluate_v2.py --dataset bnf_2023 --checkpoint out/runs/tcn_gan_seed7.pt --label gan_run2
 python3 evaluate_v2.py --dataset nifty_2020 --checkpoint out/runs_v2/nifty_2020/tcn_gan_seed7.pt --label gan_2020

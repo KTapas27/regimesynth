@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RegimeSynth — deck (offline)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+:root{
+  --ink:#0E1420; --ink-2:#1B2434; --soft:#4A5568;
+  --paper:#F4F3EE; --paper-2:#E7E5DB;
+  --blue:#2E6FA8; --amber:#B45F22;
+  --blue-up:#8CC0F0; --amber-up:#EDB078; --soft-up:#A8B4C8;
+}
+section{
+  padding:128px; background:var(--paper); color:var(--ink);
+  font-family:'Inter',Arial,sans-serif; font-size:32px; line-height:1.45;
+}
+section.dark{ background:var(--ink); color:var(--paper); }
+section.tint{ background:var(--paper-2); }
+section.accent{ background:var(--blue); color:#FBFBF8; }
+h1,h2,h3{ font-family:'Space Grotesk',Verdana,sans-serif; font-weight:700; margin:0; }
+h1{ font-size:120px; line-height:1.02; letter-spacing:-0.02em; }
+h2{ font-size:72px; line-height:1.08; letter-spacing:-0.015em; margin-bottom:40px; }
+h3{ font-size:32px; line-height:1.2; margin-bottom:12px; }
+p{ margin:0 0 22px; }
+p:last-of-type{ margin-bottom:0; }
+.eyebrow{
+  font-family:'JetBrains Mono',Courier New,monospace; font-size:24px; font-weight:700;
+  letter-spacing:0.14em; text-transform:uppercase; color:var(--blue); margin:0 0 28px;
+}
+.dark .eyebrow{ color:var(--blue-up); }
+.lede{ font-size:44px; line-height:1.3; font-family:'Space Grotesk',Verdana,sans-serif; font-weight:400; }
+.body-soft{ color:var(--soft); }
+.dark .body-soft{ color:var(--soft-up); }
+.mono{ font-family:'JetBrains Mono',Courier New,monospace; }
+.footer{
+  position:absolute; left:128px; bottom:64px; width:1664px;
+  font-family:'JetBrains Mono',Courier New,monospace; font-size:24px; color:var(--soft);
+}
+.dark .footer{ color:var(--soft-up); }
+section.has-footer{ padding:128px 128px 160px; }
+.cols{ display:flex; gap:56px; }
+.cols > div{ flex:1; }
+.cards{ display:flex; gap:28px; }
+.card{
+  flex:1; background:#FBFBF8; border:2px solid var(--paper-2);
+  border-left:8px solid var(--blue); padding:32px 28px;
+}
+.dark .card{ background:var(--ink-2); border-color:#2A3446; }
+.card .num{
+  font-family:'JetBrains Mono',Courier New,monospace; font-size:56px; font-weight:700;
+  color:var(--blue); line-height:1; margin:0 0 14px;
+}
+.card p{ font-size:28px; margin:0; color:var(--soft); }
+table{ width:100%; border-collapse:collapse; font-size:30px; }
+th,td{ text-align:left; padding:16px 18px; border-bottom:2px solid var(--paper-2); }
+th{
+  font-family:'JetBrains Mono',Courier New,monospace; font-size:22px; font-weight:700;
+  letter-spacing:0.08em; text-transform:uppercase; color:var(--soft);
+}
+td.n{ font-family:'JetBrains Mono',Courier New,monospace; text-align:right; }
+.dark th,.dark td{ border-bottom-color:#2A3446; }
+.dark th{ color:var(--soft-up); }
+.pass{ color:var(--blue); font-weight:600; }
+.fail{ color:var(--amber); font-weight:600; }
+.dark .pass{ color:var(--blue-up); }
+.dark .fail{ color:var(--amber-up); }
+.stat{ font-family:'JetBrains Mono',Courier New,monospace; font-weight:700; font-size:120px; line-height:1; letter-spacing:-0.03em; }
+.rail{ border-left:8px solid var(--amber); padding-left:32px; }
+.flow{ display:flex; align-items:stretch; gap:12px; }
+.flow > div{
+  flex:1; background:#FBFBF8; border:2px solid var(--paper-2); padding:24px 18px;
+  font-size:26px; line-height:1.25;
+}
+.flow .on{ border-color:var(--blue); border-width:3px; background:#EAF2FB; }
+.flow .lbl{ font-family:'JetBrains Mono',Courier New,monospace; font-size:20px; color:var(--soft); display:block; margin-bottom:8px; }
+ul{ margin:0; padding-left:34px; }
+li{ margin-bottom:18px; }
+li:last-child{ margin-bottom:0; }
+
+html,body{margin:0;background:#07090E;height:100%;overflow:hidden}
+#stage{position:fixed;inset:0;display:grid;place-items:center}
+#scaler{width:1920px;height:1080px;transform-origin:center center;position:relative}
+#scaler > section{position:absolute;inset:0;width:1920px;height:1080px;display:none}
+#scaler > section.live{display:block}
+#hud{position:fixed;right:14px;bottom:12px;z-index:9;font-family:'JetBrains Mono',monospace;
+ font-size:13px;color:#6B7A90;background:rgba(7,9,14,.82);padding:6px 10px;border-radius:3px}
+#notes{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:38vh;overflow:auto;
+ background:#0E1420;color:#D7E3F0;border-top:2px solid #2E6FA8;padding:18px 22px;
+ font-family:'Inter',sans-serif;font-size:16px;line-height:1.55;display:none}
+#notes.on{display:block}
+#notes b{color:#8CC0F0;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.1em;
+ text-transform:uppercase;display:block;margin-bottom:6px}
+</style></head><body>
+<div id="stage"><div id="scaler">
+<section id="cover" class="dark has-footer" data-transition="fade">
+<p class="eyebrow">Generative AI · Course project · 2026</p>
+<h1>Regime<br>Synth</h1>
+<p class="lede" style="margin-top:48px;width:1180px;color:#A8B4C8">A conditional generative model for options markets, built to be caught lying.</p>
+<p class="footer">Tapas Kammula · BITS Pilani Dubai Campus · Protocol v2 · sha256 311361ec…</p>
+</section>
+<section id="question" class="has-footer" data-transition="fade">
+<p class="eyebrow">Problem statement</p>
+<h2>A generative model can fail in two ways<br>that a loss curve will never show you</h2>
+<div class="cards" style="margin-top:24px">
+<div class="card"><p class="num">1</p><h3>It hallucinates</h3><p>It produces output that looks plausible and is impossible — something the thing it imitates cannot physically do.</p></div>
+<div class="card" style="border-left-color:#B45F22"><p class="num" style="color:#B45F22">2</p><h3>It leaks</h3><p>It memorises its training data and hands pieces back, so anyone can ask whether a given record was used to train it.</p></div>
+</div>
+<p style="margin-top:44px" class="body-soft">Both are hard to measure in images or text, because “impossible” is a matter of taste and “memorised” is hard to prove. So this project works in a domain where both have definitions — options, where some shapes are not unlikely but <i>impossible</i>, and the membership question has a held-out split that answers it.</p>
+<p class="footer">2 / 15</p>
+</section>
+<section id="pipeline" class="has-footer" data-transition="fade">
+<p class="eyebrow">The system</p>
+<h2>Nine stages, and the vendor appears in exactly one</h2>
+<div class="flow" style="margin-top:16px">
+<div><span class="lbl">01</span>Vendor CSV or cache → one snapshot per minute</div>
+<div class="on"><span class="lbl">02</span>Smile fit → four numbers a minute</div>
+<div><span class="lbl">03</span>Windows inside one session + regime label</div>
+<div class="on"><span class="lbl">04</span>Conditional TCN-GAN</div>
+<div><span class="lbl">05</span>Axiomatic filter: hard vs soft</div>
+</div>
+<div class="flow" style="margin-top:12px">
+<div><span class="lbl">06</span>Stylized facts + effective sample size</div>
+<div><span class="lbl">07</span>Baselines: block bootstrap, GJR-GARCH</div>
+<div class="on"><span class="lbl">08</span>Protocol v2, frozen and hashed</div>
+<div><span class="lbl">09</span>Score once · sealed holdout</div>
+</div>
+<p style="margin-top:48px;font-size:30px">Everything downstream of stage 01 reads <span class="mono">MarketSnapshot</span> objects and never a vendor. That is what let me carry the whole system from BankNifty 2023&ndash;26 to NIFTY 2020 without touching a line of the model.</p>
+<p class="footer">3 / 15 · 9,577 lines · 227 tests · built on an unmodified backtesting engine</p>
+</section>
+<section id="features" class="has-footer" data-transition="fade">
+<p class="eyebrow">Stage 02 · representation</p>
+<h2>Forty-two prices become four numbers</h2>
+<div class="cols" style="margin-top:8px">
+<div>
+<p style="font-size:28px">A chain is ATM&nbsp;&plusmn;&nbsp;10 strikes, so when the index moves every column silently re-points at a different contract. “Column&nbsp;7” is not a stable variable, and no sequence model can learn from one.</p>
+<p style="font-size:28px">So each minute is re-expressed in <b>log-moneyness</b>, <span class="mono">k = ln(strike/spot)</span>, and a quadratic is fitted to the out-of-the-money half of the smile. Strike disappears. <span class="mono">k = 0</span> is always at the money.</p>
+<p style="font-size:28px;margin-top:28px"><b>That portability is what let the same code read NIFTY at 8,300 and BankNifty at 44,000.</b></p>
+</div>
+<div>
+<p class="mono" style="font-size:22px;color:#4A5568;margin-bottom:10px">ONE REAL MINUTE · BANKNIFTY · 2023-05-16 13:32</p>
+<table>
+<tr><th>quantity</th><th style="text-align:right">value</th><th>reads as</th></tr>
+<tr><td>spot</td><td class="n">44,045.60</td><td class="body-soft">&mdash;</td></tr>
+<tr><td>chain rows</td><td class="n">42</td><td class="body-soft">20 fitted, 20 in-the-money dropped</td></tr>
+<tr><td><b>a</b> · level</td><td class="n">13.88%</td><td class="body-soft">fear at the money</td></tr>
+<tr><td><b>b</b> · slope</td><td class="n">&minus;1.232</td><td class="body-soft">puts cost more than calls</td></tr>
+<tr><td><b>c</b> · curvature</td><td class="n">+11.68</td><td class="body-soft">how the smile bends</td></tr>
+<tr><td>fit error</td><td class="n">0.0063</td><td class="body-soft">kept; cut-off is 0.02</td></tr>
+</table>
+<p style="font-size:26px;margin-top:26px">Deep in-the-money premiums are almost pure intrinsic value, so inverting them turns tick rounding into nonsense volatility. They are dropped, not modelled.</p>
+</div>
+</div>
+<p class="footer">4 / 15 · rs/features.py</p>
+</section>
+<section id="generator" class="dark has-footer" data-transition="fade">
+<p class="eyebrow">Stage 04 · the model</p>
+<h2>Conditional temporal-convolutional GAN</h2>
+<div class="cols" style="margin-top:8px">
+<div>
+<h3 style="color:#8CC0F0">Generates, per minute</h3>
+<p class="mono" style="font-size:26px;color:#A8B4C8">index log return · change in log ATM volatility · smile slope · smile curvature</p>
+<h3 style="color:#8CC0F0;margin-top:34px">Conditioned on</h3>
+<p class="mono" style="font-size:26px;color:#A8B4C8">regime label (calm / normal / stressed) · time-to-expiry clock · opening volatility</p>
+<h3 style="color:#EDB078;margin-top:34px">Never supplied</h3>
+<p class="mono" style="font-size:26px;color:#A8B4C8">future path information · evaluation-split statistics · filter decisions · statistics of the path being generated</p>
+</div>
+<div>
+<p style="font-size:28px;color:#A8B4C8">WGAN-GP, five critic steps per generator step, gradient penalty 10. Eight dilated residual blocks a side, dilations 1&ndash;128, receptive field <b style="color:#F4F3EE">1,021 minutes</b> &mdash; longer than a trading session, so the critic can see a whole path at once.</p>
+<p class="mono" style="font-size:22px;color:#8CC0F0;margin-top:34px">TWO DEFECTS, BOTH MINE, BOTH FOUND BY MEASURING</p>
+<table style="margin-top:10px">
+<tr><th>defect</th><th style="text-align:right">cost</th></tr>
+<tr><td>Generator ended in <span class="mono">3·tanh()</span>, capping every tail</td><td class="n fail">kurtosis 0.34<br>vs 4.40 real</td></tr>
+<tr><td>Critic ended in <span class="mono">mean()</span>, blind to clustering</td><td class="n fail">acf 0.022<br>vs 0.193 real</td></tr>
+</table>
+<p style="font-size:26px;color:#A8B4C8;margin-top:24px">Neither showed up in the loss. Both were found by comparing output against measured market facts &mdash; which is the argument for building the evaluator first.</p>
+</div>
+</div>
+<p class="footer">5 / 15 · rs/train.py · 1,100 generator updates · 215 min on CPU</p>
+</section>
+<section id="course" class="tint has-footer" data-transition="fade">
+<p class="eyebrow">What the course gave this project</p>
+<h2 style="margin-bottom:26px">Six ideas from the syllabus, and the<br>decision each one actually made here</h2>
+<table style="font-size:26px">
+<tr><th style="width:30%">concept</th><th>the decision it forced</th></tr>
+<tr><td><b>Adversarial training &amp; its instability</b></td><td>Vanilla GAN loss gives no usable convergence signal, so training is <b>WGAN-GP</b>: 5 critic steps per generator step, gradient penalty 10. “Loss went down” was never evidence here.</td></tr>
+<tr><td><b>Mode collapse</b></td><td>The critic ended in <span class="mono">h.mean(dim=2)</span> &mdash; which cannot see dispersion, so clustering was invisible to it. Replaced with <b>statistics pooling</b> (mean, sd, min, max). <span class="mono">level_dispersion</span> became a band so collapse is caught, not assumed absent.</td></tr>
+<tr><td><b>Conditional generation</b></td><td>Regime, time&#8209;to&#8209;expiry and starting volatility enter as 5 conditioning channels. The course says measure the response; measured, it <b class="fail">under&#8209;responds</b>, and that is reported rather than hidden.</td></tr>
+<tr><td><b>Evaluating generative models</b></td><td>The FID critique generalises: a single scalar can be gamed and cannot be read off training. Hence eight metrics, bands fixed in advance, <b>all must hold at once</b>, and raw rejection reported before filtering.</td></tr>
+<tr><td><b>Memorization &amp; membership inference</b></td><td>A held&#8209;out <b>non&#8209;member split</b> from the same period, a copy&#8209;rate test and an attack AUC &mdash; each run against a positive control that must be caught.</td></tr>
+<tr><td style="border-bottom:none"><b>Dilated causal convolutions</b></td><td style="border-bottom:none">Volatility memory outlasts a session, so a network that cannot see it cannot reproduce it: 8 residual blocks, dilations 1&ndash;128, <b>receptive field 1,021 minutes</b> against a 300&#8209;minute window.</td></tr>
+</table>
+<p class="footer">6 / 15 · rs/train.py · rs/protocol.py · rs/memorization.py</p>
+</section>
+<section id="filter" class="has-footer" data-transition="fade">
+<p class="eyebrow">Stage 05 · the filter</p>
+<h2>The rules that were laws, and the rules<br>that were only my habits</h2>
+<div class="cards" style="margin-top:16px">
+<div class="card"><p class="num">84%</p><h3>Untrained generator</h3><p>of raw paths impossible under the hard rules &mdash; 39 butterfly arbitrages, 3 impossible volatilities</p></div>
+<div class="card"><p class="num">0.0%</p><h3>Trained generator</h3><p>impossible paths, on both markets, before any filtering is applied</p></div>
+<div class="card" style="border-left-color:#B45F22"><p class="num" style="color:#B45F22">14.2%</p><h3>Of real March 2020</h3><p>rejected by my own “hard” rules &mdash; the filter called the COVID crash a hallucination</p></div>
+</div>
+<p style="margin-top:46px;font-size:30px">Two of six hard rules were calibrated from BankNifty 2023&ndash;25 and then treated as physics. Real March 2020 volatility reached 80&ndash;105%; my band stopped at 52%. <b>Novel is not impossible</b> &mdash; and carrying the filter to a second market is what exposed the confusion.</p>
+<p style="font-size:29px;margin-top:22px">Protocol v2 splits them. <b>Hard rules come from no-arbitrage</b>, not from data: <b>butterfly convexity</b> must be non-negative within an expiry, <b>Lee’s moment formula</b> caps wing growth at linear in log-moneyness, volatility is positive. These are theorems &mdash; a violation is free money, so it cannot exist. The calibrated bands became <b>soft rules</b>: reported, never enforced. Real 2020 hard rejection: 14.2% &rarr; <span class="pass">0.0%</span>.</p>
+<p class="footer">7 / 15 · rs/axioms.py · butterfly arbitrage is tested within one expiry; calendar arbitrage across expiries is not · the 5% threshold is a pre-registered engineering criterion, not a law</p>
+</section>
+<section id="protocol" class="tint has-footer" data-transition="fade">
+<p class="eyebrow">Stage 08 · the protocol</p>
+<h2>Freeze the test before you see the answer</h2>
+<div class="cols" style="margin-top:8px">
+<div>
+<p style="font-size:28px">Eight bands, every one of them written down and hashed <b>before</b> the model they would judge existed. The spec is pinned by its own test, so changing it breaks the build.</p>
+<p class="mono" style="font-size:22px;color:#2E6FA8;margin-top:8px">PROTOCOL v2 · sha256 311361ec…042f0d70<br>frozen at commit f0de452</p>
+<p style="font-size:28px;margin-top:28px">Then a <b>sealed holdout</b>: June 2020, hashed into the manifest, never loaded. The opener verifies the hash, scores the model and both baselines once, records the commit and the checkpoint hash, and refuses to run a second time.</p>
+</div>
+<div class="rail">
+<h3>The honest caveat</h3>
+<p style="font-size:28px" class="body-soft">Protocol v2’s new metrics were defined <i>after</i> I had seen the first model’s values on them, during a diagnosis. The derivation does not depend on those values &mdash; but that is an argument, not a guarantee.</p>
+<p style="font-size:28px;margin-top:20px"><b>So only two numbers in this project are fully clean:</b> the 2020 model, which is the first result produced under a protocol frozen before training; and the sealed June set, which nothing was ever tuned against.</p>
+<p style="font-size:28px;margin-top:20px">The next slide is that second number.</p>
+</div>
+</div>
+<p class="footer">8 / 15 · rs/protocol.py · seal.py</p>
+</section>
+<section id="sealed" class="dark has-footer" data-transition="fade">
+<p class="eyebrow">The result · opened once, 26 Nov 2026</p>
+<h2 style="margin-bottom:28px">Sealed holdout: June 2020</h2>
+<table style="font-size:27px">
+<tr><th>market property</th><th style="text-align:right">real</th><th style="text-align:right">allowed band</th><th style="text-align:right">generator</th><th style="text-align:right">bootstrap</th><th style="text-align:right">GARCH</th></tr>
+<tr><td>Fat tails (excess kurtosis)</td><td class="n">3.32</td><td class="n body-soft">1.66 – 6.65</td><td class="n pass">3.46 pass</td><td class="n fail">19.70 fail</td><td class="n fail">15.72 fail</td></tr>
+<tr><td>Volatility clustering (acf |r|)</td><td class="n">0.134</td><td class="n body-soft">0.034 – 0.234</td><td class="n pass">0.123 pass</td><td class="n fail">0.420 fail</td><td class="n fail">0.360 fail</td></tr>
+<tr><td>Clustering gap</td><td class="n">0.099</td><td class="n body-soft">&ge; 0.060</td><td class="n pass">0.065 pass</td><td class="n pass">0.384 pass</td><td class="n pass">0.330 pass</td></tr>
+<tr><td>Leverage effect</td><td class="n">&minus;0.244</td><td class="n body-soft">&minus;0.394 – &minus;0.094</td><td class="n pass">&minus;0.225 pass</td><td class="n pass">&minus;0.163 pass</td><td class="n fail">&minus;0.013 fail</td></tr>
+<tr><td>Sessions with negative leverage</td><td class="n">88.5%</td><td class="n body-soft">&ge; 75%</td><td class="n pass">100% pass</td><td class="n pass">98.1% pass</td><td class="n fail">53.8% fail</td></tr>
+<tr><td>Persistence inside a session</td><td class="n">4.57</td><td class="n body-soft">2.28 – 9.14</td><td class="n pass">2.66 pass</td><td class="n fail">13.39 fail</td><td class="n pass">8.80 pass</td></tr>
+<tr><td>Volatility spread between sessions</td><td class="n">0.184</td><td class="n body-soft">0.092 – 0.369</td><td class="n pass">0.153 pass</td><td class="n fail">0.543 fail</td><td class="n fail">0.474 fail</td></tr>
+<tr><td style="border-bottom:none"><b>Bands failed, of eight</b></td><td style="border-bottom:none"></td><td style="border-bottom:none"></td><td class="n pass" style="border-bottom:none;font-size:34px"><b>0</b></td><td class="n fail" style="border-bottom:none;font-size:34px"><b>4</b></td><td class="n fail" style="border-bottom:none;font-size:34px"><b>5</b></td></tr>
+</table>
+<p class="footer">9 / 15 · 52 windows · 18 sessions · zero impossible paths from any of the three · out/sealed/opened.json</p>
+</section>
+<section id="measuring" class="has-footer" data-transition="fade">
+<p class="eyebrow">What measurement found</p>
+<h2>Four things wrong &mdash; in my own work</h2>
+<table style="font-size:27px;margin-top:4px">
+<tr><th>what was broken</th><th>how it was hiding</th><th style="text-align:right">effect of the fix</th></tr>
+<tr><td><b>Overnight gaps inside windows</b><br><span class="body-soft">99% of windows carried a close-to-open gap as if it were one minute of trading</span></td><td class="body-soft">It inflated exactly the statistic I was most proud of</td><td class="n">pooled kurtosis<br><b>123 &rarr; 10.5</b></td></tr>
+<tr><td><b>The reference was in-sample</b><br><span class="body-soft">Both baselines were fitted and scored on the same windows</span></td><td class="body-soft">Every method looked good, including the broken ones</td><td class="n">persistence<br><b>246.9 &rarr; 162.5</b></td></tr>
+<tr><td><b>The bootstrap was crippled by accident</b><br><span class="body-soft">Each channel resampled with independent block draws</span></td><td class="body-soft">Invisible in <i>every</i> univariate metric &mdash; it reproduced tails and clustering perfectly</td><td class="n">leverage flattened<br><b>to exactly 0</b></td></tr>
+<tr><td><b>A headline metric measured my own file layout</b><br><span class="body-soft">Long memory computed across windows stacked in date order</span></td><td class="body-soft">Memoryless synthetic data scored 186.3 on it</td><td class="n">claim<br><b>withdrawn</b></td></tr>
+</table>
+<p class="footer">10 / 15 · out/measurement_artifact.json · each of these has a regression test, because the broken version passed every test it had</p>
+</section>
+<section id="memorization" class="has-footer" data-transition="fade">
+<p class="eyebrow">Failure two · leakage</p>
+<h2>The privacy test, including the half that<br>came back unreadable</h2>
+<p style="font-size:28px;margin-bottom:26px">Rule written down in advance: <b>flagged</b> if copy rate exceeds 5% or membership AUC exceeds 0.60 &mdash; and the whole result is <b>unreadable</b> unless a deliberate copier (training data plus 10% noise) is caught with copy rate &ge; 50% and AUC &ge; 0.90. One record is one trading session.</p>
+<table style="font-size:27px">
+<tr><th>dataset</th><th style="text-align:right">copy rate</th><th style="text-align:right">AUC</th><th style="text-align:right">control caught?</th><th>verdict</th></tr>
+<tr><td><b>NIFTY 2020</b><br><span class="body-soft">same-period sessions held out</span></td><td class="n">6.7%<br><span class="body-soft">limit 5%</span></td><td class="n">0.44<br><span class="body-soft">limit 0.60</span></td><td class="n pass">yes<br><span class="body-soft">100% / 1.00</span></td><td class="fail"><b>FLAGGED</b><br><span class="body-soft">copy rate over the line</span></td></tr>
+<tr><td><b>BankNifty</b><br><span class="body-soft">later period as non-members</span></td><td class="n">0.0%</td><td class="n">0.35</td><td class="n fail">no<br><span class="body-soft">AUC 0.85 &lt; 0.90</span></td><td class="fail"><b>NOT READABLE</b><br><span class="body-soft">reported as inconclusive</span></td></tr>
+</table>
+<p style="font-size:28px;margin-top:34px">The BankNifty numbers look clean. <b>I am not allowed to use them</b> &mdash; my own control failed, so the test had no demonstrated power and the result says nothing. The 2020 flag stands even though a follow-up diagnosis found the evidence for copying weak.</p>
+<p class="footer">11 / 15 · membership inference measures vulnerability to one attack; a failed attack bounds only what that attack could find · no differential privacy was built</p>
+</section>
+<section id="limits" class="tint has-footer" data-transition="fade">
+<p class="eyebrow">What it still cannot do</p>
+<h2>Two open failures and a rejected fix</h2>
+<div class="cols" style="margin-top:4px">
+<div>
+<h3>It under-responds to its own conditioning</h3>
+<p style="font-size:27px" class="body-soft">Asked for a calmer or busier regime, it moves too little. Mean absolute return from calm to normal: real <b style="color:#0E1420">+23%</b>, generated <b style="color:#B45F22">+8%</b>. It reproduces the <i>shape</i> of volatility well and varies the <i>level</i> too little.</p>
+<h3 style="margin-top:30px">It drifts</h3>
+<p style="font-size:27px" class="body-soft">Generated sessions trend when real ones do not &mdash; worst cell 5.5% on BankNifty, 17.4% on 2020. A tau-binned correction fitted on training conditions only brings those to 2.9% and 6.3%, and the API returns a drift warning with every response. Not solved.</p>
+</div>
+<div class="rail">
+<h3>The retrain that was rejected</h3>
+<p style="font-size:27px" class="body-soft">I added a drift penalty and retrained both models. It worked &mdash; worst drift 5.5% &rarr; 0.3% on BankNifty.</p>
+<p style="font-size:27px;margin-top:18px">It also destroyed volatility clustering (acf 0.282 &rarr; <b style="color:#B45F22">0.016</b>, real 0.193) and took bands failed from 1 to 5. On 2020 it made the copy rate worse, 6.7% &rarr; 10.3%.</p>
+<p style="font-size:27px;margin-top:18px"><b>The adoption rule was fixed before the retrain ran, so the retrain was rejected and the original kept.</b> Writing the rule first is the only reason that decision was not mine to argue with afterwards.</p>
+</div>
+</div>
+<p class="footer">12 / 15 · cut deliberately: DP-SGD ablation · ablation matrix · SVI in the generator output · generated feed into the backtester</p>
+</section>
+<section id="trading" class="has-footer" data-transition="fade">
+<p class="eyebrow">What it is for</p>
+<h2>A real strategy, on markets that never happened</h2>
+<p style="font-size:28px;margin-bottom:24px">A short strangle, run by an unmodified backtesting executor, over <b>33 real expiry days</b> and <b>660 generated ones</b>. Identical pricing on both sides, so the only difference is the market.</p>
+<table style="font-size:27px">
+<tr><th>source</th><th style="text-align:right">sessions</th><th style="text-align:right">mean P&amp;L</th><th style="text-align:right">win rate</th><th style="text-align:right">99% tail loss</th><th style="text-align:right">matches history?</th></tr>
+<tr><td><b>Real</b></td><td class="n">33</td><td class="n">+1,207</td><td class="n">48%</td><td class="n">10,620</td><td class="n body-soft">&mdash;</td></tr>
+<tr><td><b>Generator</b></td><td class="n">660</td><td class="n">+8</td><td class="n">30%</td><td class="n">9,520</td><td class="n fail">no · p = 0.005</td></tr>
+<tr><td>Block bootstrap</td><td class="n">660</td><td class="n">+3,476</td><td class="n">73%</td><td class="n">12,177</td><td class="n fail">no · p = 0.009</td></tr>
+<tr><td>GJR-GARCH</td><td class="n">660</td><td class="n">&minus;7,193</td><td class="n">14%</td><td class="n">46,802</td><td class="n fail">no · p = 0.0000002</td></tr>
+</table>
+<div class="cards" style="margin-top:36px">
+<div class="card"><p class="num">33</p><p>real sessions cannot support a 99% tail &mdash; that 10,620 <i>is</i> the single worst day</p></div>
+<div class="card" style="border-left-color:#B45F22"><p class="num" style="color:#B45F22">0.50</p><p>probability of backtest overfitting on the 5&times;5 variant grid, against a deflated Sharpe of 0.93</p></div>
+<div class="card" style="border-left-color:#B45F22"><p class="num" style="color:#B45F22">18/25</p><p>where history’s best variant ranks on generated markets &mdash; with a negative Sharpe</p></div>
+</div>
+<p class="footer">13 / 15 · no source reproduces history’s P&amp;L distribution; the generator is nearest, and generated days are not independent evidence</p>
+</section>
+<section id="deploy" class="has-footer" data-transition="fade">
+<p class="eyebrow">Deployment</p>
+<h2 style="margin-bottom:24px">Anyone can run it, and anyone<br>can check these numbers</h2>
+<div class="cols" style="gap:48px">
+<div>
+<h3>Run it</h3>
+<p class="mono" style="font-size:23px;background:#FBFBF8;border:2px solid var(--paper-2);padding:20px 22px;line-height:1.5;margin-bottom:18px">git clone &hellip;/regimesynth<br>docker build -t regimesynth .<br>docker run -p 8800:8800 regimesynth</p>
+<p style="font-size:26px">A browser UI and a JSON API: ask for a regime, a volatility and a days&#8209;to&#8209;expiry, get generated sessions, their VaR and expected shortfall, and a strategy run on them. <b>The build fails if the results do not reproduce</b>, so an image that starts is an image that checks out.</p>
+<p style="font-size:26px;margin-top:18px">Inference needs <b>1.6&nbsp;MB of weights</b>, not the option cache &mdash; which is why it ships at all.</p>
+</div>
+<div class="rail">
+<h3>Check it</h3>
+<p class="mono" style="font-size:23px;background:#FBFBF8;border:2px solid var(--paper-2);padding:20px 22px;margin-bottom:18px">make verify &nbsp;&middot;&nbsp; make deep</p>
+<p style="font-size:26px">Re&#8209;derives the frozen protocol's SHA&#8209;256 <b>from the code</b> and matches it against all 57 artifacts claiming it; re&#8209;hashes every file in the manifest; re&#8209;checks that no trading day serves two splits; recomputes the band arithmetic.</p>
+<p style="font-size:26px;margin-top:18px"><span class="pass"><b>43 checks, 0 failed, 0 skipped.</b></span> With <span class="mono">--deep</span> it reloads the checkpoint, regenerates the sealed sessions and reproduces all 13 metrics <b>bit&#8209;exact</b>. 239 unit tests. CI runs the lot on a clean machine.</p>
+</div>
+</div>
+<p style="font-size:26px;margin-top:34px">The boundary stated plainly: <b>results are verifiable, raw data is not shipped.</b> Training needs tens of gigabytes of option chains from a personal broker account. Everything downstream of them is here and hash&#8209;linked. The published weights are not a privacy claim &mdash; membership inference on the 2020 model was flagged.</p>
+<p class="footer">14 / 15 · DEPLOY.md · verify.py · the service shows its own drift warning in the response, not only in the docs</p>
+</section>
+<section id="close" class="accent has-footer" data-transition="fade">
+<p class="eyebrow" style="color:#CFE4F7">What this demonstrates</p>
+<h2 style="font-size:84px;color:#FBFBF8;width:1500px">Build the judge before the thing being judged &mdash; and freeze it before you look.</h2>
+<div class="cols" style="margin-top:44px">
+<div>
+<h3 style="color:#FBFBF8">It paid for itself four times</h3>
+<p style="font-size:27px;color:#E3EFF9">Two generator defects no loss curve showed. A metric that was measuring my file layout. A filter that called the COVID crash impossible. All four found by measuring, not by debugging.</p>
+</div>
+<div>
+<h3 style="color:#FBFBF8">And it earned one clean number</h3>
+<p style="font-size:27px;color:#E3EFF9">On a sealed June 2020 holdout, opened once: <b style="color:#FBFBF8">0 of 8 bands failed</b>, against 4 for the block bootstrap and 5 for GJR-GARCH. Nothing was ever tuned against it.</p>
+</div>
+<div>
+<h3 style="color:#FBFBF8">The ledger stays open</h3>
+<p style="font-size:27px;color:#E3EFF9">It under-responds to its conditioning. It drifts. Memorization is flagged on 2020 and unreadable on BankNifty. The fix that worked was rejected by a rule I wrote first.</p>
+</div>
+</div>
+<p class="footer" style="color:#CFE4F7">Effective sample size ≈ 1,360, an estimate under a stated methodology &mdash; not a count of windows · demo follows</p>
+</section>
+</div></div>
+<div id="hud"><span id="pos">1 / 15</span> &nbsp;·&nbsp; ← → move &nbsp;·&nbsp; N notes &nbsp;·&nbsp; F full screen</div>
+<div id="notes"><b>Speaker notes</b><span id="noteText"></span></div>
+<script>
+const NOTES = ["Opening line: this project is not really about options. It is about whether you can ever trust a generative model you have trained yourself — and options data happens to be the one domain where the market itself tells you when the model is wrong.", "Keep this short. The point to land: in most generative domains you cannot write down what impossible means. A face with six fingers is wrong but not illegal. This project chose a domain where wrongness is a theorem.", "Walk left to right, fast. The one architectural claim worth making: the vendor boundary sits at stage one, so the second market was a data-loading job, not a rewrite. That is what made the generalisation test in slide 10 possible at all.", "This is the slide to go slowly on, because everything later depends on it. The single sentence that matters: the representation is in moneyness, not strike, which is why the model is portable across indices and across years.", "This is the slide where you say you built the judge before the thing being judged, and that it paid for itself twice. The tanh bug is the best story: a one-line activation choice silently destroyed the single most important property of financial returns, and no loss curve would ever have told me.", "This is the slide the brief asks for, so do not rush it — give it 60 seconds. The line to say out loud: every row is a place where the course changed a decision, not a place where I used a technique because it was on the syllabus. If pressed for one example, use mode collapse: the critic literally could not see volatility clustering until statistics pooling replaced mean pooling, and that is a lecture concept finding a real bug. Rename the left column to match your own lecture titles if they differ.", "Say the caveat out loud rather than letting them find it: butterfly arbitrage is tested inside one expiry, calendar arbitrage across expiries is not, so the output is never claimed to be arbitrage-free — only that a named arbitrage is absent. This is the intellectual core of the project and probably the best slide in the deck. The lesson generalises past finance: when you calibrate a constraint on the data you have and then call it a law, your filter will reject the first genuinely new thing it sees. Say it in those words.", "Do not skip the caveat. A hostile examiner will ask exactly this, and answering it before they ask is worth more than the result itself. The structure of the answer: I know which of my numbers are clean and which are not, and I am telling you which is which.", "Slow down and let the zero sit there. Then say the three things that make it count: the bands were frozen before the model existed, the file was hash-verified and opened exactly once, and the two baselines got identical conditioning and the same single shot. This is one dataset and one opening — it is not a claim that the method always wins.", "Frame this as the methodological result, not an apology. Three of the four would have made the project look BETTER if left in. The fourth was a claim I had already written down and had to retract after measuring it. The habit that caught all four was the same: measure before you build the fix.", "The discipline point: a positive control that fails invalidates the result, including a result you like. I could have quietly reported BankNifty as clean and nobody would have checked. Also be explicit — I never claim the model is private. I claim one named attack found what it found.", "Naming your failures before the examiner does is the strongest position in the room. The retrain story is the one to tell: I built the fix, it worked on the target metric, it broke something more important, and a rule I had written in advance made me throw it away.", "Be blunt about the limitation on this slide: all three sources are rejected against history at the 1% level. The honest use is not forecasting returns — it is stress-testing a selection. The 18-of-25 number is the one to end on: the variant that won on history is a loser on generated markets.", "Thirty seconds, and resist explaining every check. The sentence that matters: the protocol hash is computed from the specification object itself, so if I had widened a band after seeing a result the hash would move and all 41 artifacts would stop matching — that is why freezing is mechanical here and not a promise. Then the honest boundary, then move on.", "Close on the method, not the result. The sentence to land is the heading: a generative model cannot be trusted by looking at its output, so the evaluator has to exist first and be frozen before you look. Then hand over to the demo."];
+const S = [...document.querySelectorAll('#scaler > section')];
+let i = 0;
+function fit(){
+  const k = Math.min(innerWidth/1920, innerHeight/1080);
+  document.getElementById('scaler').style.transform = 'scale(' + k + ')';
+}
+function show(n){
+  i = Math.max(0, Math.min(S.length-1, n));
+  S.forEach((s,j)=>s.classList.toggle('live', j===i));
+  document.getElementById('pos').textContent = (i+1)+' / '+S.length;
+  document.getElementById('noteText').textContent = NOTES[i] || '(no notes)';
+}
+addEventListener('resize', fit);
+addEventListener('keydown', e=>{
+  if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' ') {e.preventDefault(); show(i+1);}
+  else if(e.key==='ArrowLeft'||e.key==='PageUp') {e.preventDefault(); show(i-1);}
+  else if(e.key==='Home') show(0);
+  else if(e.key==='End') show(S.length-1);
+  else if(e.key==='n'||e.key==='N') document.getElementById('notes').classList.toggle('on');
+  else if(e.key==='f'||e.key==='F') (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen());
+});
+fit(); show(0);
+</script></body></html>
