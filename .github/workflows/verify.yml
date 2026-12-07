@@ -18,11 +18,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The default GITHUB_TOKEN is scoped to THIS repository only, so it cannot
+      # read banknifty-backtest while that repo is private. Either make that repo
+      # public, or add a fine-grained PAT with read access to it as the repository
+      # secret ENGINE_TOKEN. The expression below uses the secret when it exists
+      # and falls back to the default token when the repo is public.
       - name: Check out the backtest engine that rs/ imports
         uses: actions/checkout@v4
         with:
           repository: KTapas27/banknifty-backtest
           path: engine-repo
+          token: ${{ secrets.ENGINE_TOKEN || github.token }}
 
       - uses: actions/setup-python@v5
         with:

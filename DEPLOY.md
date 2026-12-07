@@ -10,6 +10,12 @@ the numbers this code produces, rather than taking my word for it.
 
 ## 1. Run it
 
+> **Access.** `regimesynth` and `banknifty-backtest` are both needed; whether an
+> anonymous `git clone` works depends on whether they are public at the time you
+> read this. If they are private you need to be a collaborator, and the Docker
+> build needs either `--build-arg GH_TOKEN=...` or the local-context form shown
+> in the Dockerfile. `quantlab` is separate and optional — only `/stress` uses it.
+
 ### The fastest path: Docker
 
 ```bash

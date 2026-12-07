@@ -32,12 +32,34 @@ RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 
  && pip install --no-cache-dir numpy==1.26.4 scipy==1.13.1
 
 # The backtest engine supplies the market-snapshot, pricing and calendar code
-# that rs/ imports. Pinned by commit so the image is reproducible.
-ARG ENGINE_REPO=https://github.com/KTapas27/banknifty-backtest.git
+# that rs/ imports.
+#
+# While banknifty-backtest is private, an anonymous clone fails. Two ways round
+# it, in order of preference:
+#
+#   1. Have a checkout beside this one and build with it in context:
+#        docker build -t regimesynth --build-arg ENGINE_SRC=local \
+#          -f regimesynth/Dockerfile .
+#      (run from the PARENT directory holding both checkouts)
+#   2. Make the repo public, or pass a token:
+#        docker build -t regimesynth --build-arg GH_TOKEN=ghp_xxx .
+ARG ENGINE_SRC=clone
+ARG ENGINE_REPO=github.com/KTapas27/banknifty-backtest.git
 ARG ENGINE_REF=main
-RUN git clone --depth 1 --branch "$ENGINE_REF" "$ENGINE_REPO" /opt/banknifty-backtest
+ARG GH_TOKEN=
+RUN if [ "$ENGINE_SRC" = "clone" ]; then \
+      if [ -n "$GH_TOKEN" ]; then AUTH="$GH_TOKEN@"; else AUTH=""; fi; \
+      git clone --depth 1 --branch "$ENGINE_REF" \
+        "https://$AUTH$ENGINE_REPO" /opt/banknifty-backtest; \
+    fi
 
-COPY . /opt/regimesynth
+# With ENGINE_SRC=local the build context is the parent of both checkouts.
+COPY . /opt/ctx
+RUN if [ -d /opt/ctx/regimesynth ]; then \
+      mv /opt/ctx/regimesynth /opt/regimesynth; \
+      [ -d /opt/ctx/banknifty-backtest ] \
+        && mv /opt/ctx/banknifty-backtest /opt/banknifty-backtest || true; \
+    else mv /opt/ctx /opt/regimesynth; fi
 WORKDIR /opt/regimesynth
 
 ENV RS_ENGINE_DIR=/opt/banknifty-backtest \
