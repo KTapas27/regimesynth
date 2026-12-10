@@ -157,7 +157,7 @@ ul{padding-left:20px;margin:8px 0 0}li{margin-bottom:7px;color:var(--soft);font-
 </section>
 
 <footer>
-  Sources: out/sealed/opened.json · out/dashboard/*.csv · out/stress_bnf_2023.json · out/overfit_bnf_2023.json — 227 tests passing · built on an unmodified backtesting engine
+  Sources: out/sealed/opened.json · out/dashboard/*.csv · out/stress_bnf_2023.json · out/overfit_bnf_2023.json — 239 tests passing · built on an unmodified backtesting engine
 </footer>
 </div>
 
@@ -174,10 +174,10 @@ const SEALED = [
  ["Volatility spread between sessions","0.184","0.092 – 0.369",["0.153",1],["0.543",0],["0.474",0]]
 ];
 const STRESS = [
- ["Real",         "33", "+1,207", "48%", "10,620", null],
- ["Generator",   "660",     "+8", "30%",  "9,520", "no · p = 0.005"],
- ["Block bootstrap","660","+3,476","73%", "12,177", "no · p = 0.009"],
- ["GJR-GARCH",   "660", "−7,193", "14%", "46,802", "no · p = 0.0000002"]
+  ["Real"            ,   "33",  "+1,207",  "48.5%",   "9,504",  "10,620", null],
+  ["Generator"       ,  "660",      "+8",  "30.5%",   "6,695",  "15,586", "no · p = 0.005"],
+  ["Block bootstrap" ,  "660",  "+3,476",  "72.9%",   "7,526",  "26,162", "no · p = 0.009"],
+  ["GJR-GARCH"       ,  "660",  "−6,171",  "14.2%",  "30,371",  "64,642", "no · p < 0.0001"]
 ];
 
 function buildSealed(){
@@ -202,12 +202,12 @@ function buildSealed(){
 function buildStress(){
   const t = document.getElementById("stressTable");
   let h = "<tr><th>source</th><th style='text-align:right'>sessions</th><th style='text-align:right'>mean p&amp;l (₹)</th>"
-        + "<th style='text-align:right'>win rate</th><th style='text-align:right'>99% tail loss (₹)</th>"
+        + "<th style='text-align:right'>win rate</th><th style='text-align:right'>VaR 99% (₹)</th><th style='text-align:right'>worst day (₹)</th>"
         + "<th style='text-align:right'>matches history?</th></tr>";
   for (const r of STRESS){
     h += `<tr><td><b>${r[0]}</b></td><td class="n">${r[1]}</td><td class="n">${r[2]}</td>`
-       + `<td class="n">${r[3]}</td><td class="n">${r[4]}</td>`
-       + `<td class="n ${r[5]?"fail":""}" ${r[5]?"":"style='color:var(--soft)'"}>${r[5]||"—"}</td></tr>`;
+       + `<td class="n">${r[3]}</td><td class="n">${r[4]}</td><td class="n">${r[5]}</td>`
+       + `<td class="n ${r[6]?"fail":""}" ${r[6]?"":"style='color:var(--soft)'"}>${r[6]||"—"}</td></tr>`;
   }
   t.innerHTML = h;
 }
