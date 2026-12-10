@@ -15,7 +15,7 @@ twice tonight and once in the morning, and the shape will stick.
 | 7 | Freeze the test | 0:45 |
 | 8 | **Sealed holdout** | 1:15 |
 | 9 | A real strategy | 0:50 |
-| 10 | What measuring caught | 1:10 |
+| 10 | **What measuring caught** | 1:20 |
 | 11 | Deployment | 0:40 |
 | 12 | Close | 0:20 |
 | — | **Live demo** | 2:30 |
@@ -226,7 +226,7 @@ screen. Don't cut slide 5 or 10 — those are the graded ones.
 
 > This is the part I'd most want you to take away.
 >
-> Building the evaluator first caught five faults, and four of them were mine.
+> Building the evaluator first caught six faults, and four of them were mine.
 >
 > Overnight gaps were being treated as one minute of trading, which inflated
 > exactly the statistic I was proudest of — kurtosis fell from 123 to 10.5 when I
@@ -245,8 +245,16 @@ screen. Don't cut slide 5 or 10 — those are the graded ones.
 >
 > *(pause)*
 >
+> And the sixth wasn't mine at all. Auditing the option cache before modelling
+> it — 34.7 million chain entries — turned up 0.09% sitting at implausible
+> strikes, worst case about four times away from the index. It's upstream, not
+> my fetcher: the same wrong strike appears in the call chain *and* the put
+> chain at the same minute, and those are two separate API calls.
+>
+> *(pause)*
+>
 > Three of these would have made the project look **better** if I'd left them in.
-> The habit that caught all five was the same: measure before you build the fix.
+> The habit that caught all six was the same: measure before you build the fix.
 
 ---
 

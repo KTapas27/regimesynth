@@ -246,7 +246,11 @@ class TestV2Metrics(unittest.TestCase):
     def test_within_is_invariant_to_path_order(self):
         paths = [fake_path(seed=s) for s in range(1, 12)]
         shuffled = [paths[i] for i in np.random.default_rng(0).permutation(len(paths))]
-        self.assertEqual(tau_int_within(paths), tau_int_within(shuffled))
+        # Order invariance is mathematical, not bit-exact: averaging the
+        # per-path values in a different order changes the last bit, and on
+        # some platforms it does. assertEqual made this test flake in CI.
+        self.assertAlmostEqual(tau_int_within(paths), tau_int_within(shuffled),
+                               places=12)
 
     def test_within_sees_real_persistence(self):
         """It must not simply return 1: an AR(1) volatility path has memory."""
