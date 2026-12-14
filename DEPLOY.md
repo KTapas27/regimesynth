@@ -14,7 +14,8 @@ the numbers this code produces, rather than taking my word for it.
 > anonymous `git clone` works depends on whether they are public at the time you
 > read this. If they are private you need to be a collaborator, and the Docker
 > build needs either `--build-arg GH_TOKEN=...` or the local-context form shown
-> in the Dockerfile. `quantlab` is separate and optional — only `/stress` uses it.
+> in the Dockerfile. `quantlab` is separate and no longer needed: `vendor/quantlab`
+> carries the executor and the two default specs that `/stress` uses.
 
 ### The fastest path: Docker
 
@@ -55,7 +56,7 @@ Locations are overridable; nothing is hard-coded to a home directory:
 | Variable | Default | Needed for |
 |---|---|---|
 | `RS_ENGINE_DIR` | `~/banknifty-backtest` | everything — pricing, calendar, market snapshots |
-| `RS_QUANTLAB_DIR` | `~/quantlab` | `/stress` only (strategy specs and the executor) |
+| `RS_QUANTLAB_DIR` | `~/quantlab`, else `vendor/quantlab` | `/stress` only (strategy specs and the executor). Falls back to the vendored copy when no checkout is there, so a plain clone can run `/stress`. |
 
 ### What the service does
 
@@ -150,9 +151,10 @@ committed checkpoint rather than asking you to trust the recorded numbers.
 service runs, not because the training data is safe from them. They should not be
 treated as a template for releasing a model trained on anyone else's data.
 
-**`/stress` needs QuantLab.** The strategy executor and specs live in a separate,
-non-public checkout. Without it, `/scenarios` and all of `verify.py` still work;
-`/stress` returns an error that says what is missing rather than failing obscurely.
+**`/stress` uses QuantLab's executor, which ships here.** The strategy executor
+and specs belong to a separate project; `vendor/quantlab` carries the two pieces
+the service names by default, so a plain clone runs the strategy path. Point
+`RS_QUANTLAB_DIR` at a real checkout to use that instead — it wins when present.
 
 ---
 

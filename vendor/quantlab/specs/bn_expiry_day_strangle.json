@@ -1,0 +1,18 @@
+{
+  "name": "bn_expiry_day_strangle",
+  "underlying": "BANKNIFTY",
+  "product": "INTRADAY",
+  "expiry": "MONTH",
+  "entry": { "time": "09:19", "dte": [0], "weekdays": null },
+  "exit": { "time": "15:20" },
+  "overall": { "target": null, "stoploss": null, "trail": null, "move_sl_to_cost": false },
+  "legs": [
+    { "opt_type": "CE", "action": "SELL", "lots": 1,
+      "strike": { "mode": "PREMIUM_NEAREST", "value": 200.0 },
+      "sl_pct": 50.0, "tp_pct": null, "reentry": { "count": 1, "mode": "REAPPLY" } },
+    { "opt_type": "PE", "action": "SELL", "lots": 1,
+      "strike": { "mode": "PREMIUM_NEAREST", "value": 200.0 },
+      "sl_pct": 50.0, "tp_pct": null, "reentry": { "count": 1, "mode": "REAPPLY" } }
+  ],
+  "version": 1
+}

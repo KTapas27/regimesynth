@@ -1,0 +1,56 @@
+{
+  "name": "nifty_0dte_strangle",
+  "underlying": "NIFTY",
+  "product": "INTRADAY",
+  "expiry": "WEEK",
+  "entry": {
+    "time": "09:19",
+    "dte": [
+      0
+    ],
+    "weekdays": null
+  },
+  "exit": {
+    "time": "15:20"
+  },
+  "overall": {
+    "target": null,
+    "stoploss": null,
+    "trail": null,
+    "move_sl_to_cost": false
+  },
+  "adjust": null,
+  "legs": [
+    {
+      "opt_type": "PE",
+      "action": "SELL",
+      "lots": 1,
+      "strike": {
+        "mode": "PREMIUM_NEAREST",
+        "value": 100.0
+      },
+      "sl_pct": 50.0,
+      "tp_pct": null,
+      "reentry": {
+        "count": 1,
+        "mode": "SAME_STRIKE"
+      }
+    },
+    {
+      "opt_type": "CE",
+      "action": "SELL",
+      "lots": 1,
+      "strike": {
+        "mode": "PREMIUM_NEAREST",
+        "value": 100.0
+      },
+      "sl_pct": 50.0,
+      "tp_pct": null,
+      "reentry": {
+        "count": 1,
+        "mode": "SAME_STRIKE"
+      }
+    }
+  ],
+  "version": 1
+}

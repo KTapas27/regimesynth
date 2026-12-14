@@ -32,7 +32,23 @@ import numpy as np
 from engine import Backtester, Context, CostModel, Portfolio, calendar
 from engine.execution import ExecutionModel
 
-QUANTLAB_DIR = Path(os.environ.get("RS_QUANTLAB_DIR", Path.home() / "quantlab"))
+_VENDORED_QUANTLAB = Path(__file__).resolve().parent.parent / "vendor" / "quantlab"
+
+
+def _quantlab_dir() -> Path:
+    """A real QuantLab checkout if there is one, else the vendored copy.
+
+    `/stress` needs QuantLab's executor and a spec. QuantLab is a separate
+    project, so a plain clone of this repository would not have it; `vendor/`
+    carries the pieces the service names by default. An explicit
+    RS_QUANTLAB_DIR, or an existing ~/quantlab, still wins — edit strategies
+    there, not in vendor/.
+    """
+    chosen = Path(os.environ.get("RS_QUANTLAB_DIR", Path.home() / "quantlab"))
+    return chosen if (chosen / "qm").is_dir() else _VENDORED_QUANTLAB
+
+
+QUANTLAB_DIR = _quantlab_dir()
 MODEL_PRICE_SLIP = 0.010
 
 
