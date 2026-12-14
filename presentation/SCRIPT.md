@@ -277,8 +277,9 @@ conversation, not a performance — you ask them to pick, you don't take a vote.
 > judged, and freeze it before you look.**
 >
 > It earned one clean number on a sealed holdout and caught six faults I'd
-> otherwise have shipped. And it deploys: `make verify` runs 43 checks, and a
-> fresh 14 MB clone reproduces that sealed verdict bit-exact.
+> otherwise have shipped. And it deploys: `make verify` runs 28 checks, `make
+> deep` runs 43, and a fresh 14 MB clone reproduces that sealed verdict
+> bit-exact.
 >
 > The BankNifty model still under-responds to its conditioning, both models still
 > drift, and the fix for the drift was rejected by a rule I'd written first — it
